@@ -95,6 +95,14 @@ public class MetaDataTime {
             if (data != null) {
                 FieldValues event = (DBRTimeEvent) data.event();
                 Map<String, String> fields = event.getFields();
+                if (fields == null || fields.isEmpty()) {
+                    logger.warn(
+                            "No archived metadata for pv {} at {} (sample at {})",
+                            pvName,
+                            time,
+                            data.event().getEventTimeStamp());
+                    return Map.of();
+                }
                 if (prefix != null && !prefix.isEmpty()) {
                     Map<String, String> prefixedFields = new HashMap<>();
                     for (Map.Entry<String, String> entry : fields.entrySet()) {
@@ -104,8 +112,9 @@ public class MetaDataTime {
                 }
                 return fields;
             }
+            logger.warn("No archived sample for pv {} at {}", pvName, time);
         } catch (Exception ex) {
-            logger.warn("Exception fetching first metadata for pv " + pvName, ex);
+            logger.warn("Exception fetching metadata for pv " + pvName + " at " + time, ex);
         }
         return Map.of();
     }
