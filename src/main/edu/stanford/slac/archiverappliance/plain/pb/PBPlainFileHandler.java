@@ -25,6 +25,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -131,7 +133,14 @@ public class PBPlainFileHandler implements PlainFileHandler {
             try (EventStream strm = getStreamForIteration(pvName, path, startAtTime, fileInfo.getType(), direction)) {
                 HashMapEvent resultEvent = findByTimeInStream(strm, atTime, direction);
                 if (resultEvent != null) {
-                    return addFieldValuesFromSameFile(pvName, path, fileInfo.getType(), resultEvent);
+                    List<Path> metadataPaths;
+                    if (direction == BiDirectionalIterable.IterationDirection.BACKWARDS) {
+                        metadataPaths = pathList.subList(pathList.indexOf(path), pathList.size());
+                    } else {
+                        metadataPaths = new ArrayList<>(pathList.subList(0, pathList.indexOf(path) + 1));
+                        Collections.reverse(metadataPaths);
+                    }
+                    return addFieldValuesFromFiles(pvName, metadataPaths, fileInfo.getType(), resultEvent);
                 }
             }
         }
@@ -179,18 +188,20 @@ public class PBPlainFileHandler implements PlainFileHandler {
         return null;
     }
 
-    private static Event addFieldValuesFromSameFile(
-            String pvName, Path path, ArchDBRTypes dbrType, HashMapEvent resultEvent) throws IOException {
+    private static Event addFieldValuesFromFiles(
+            String pvName, List<Path> paths, ArchDBRTypes dbrType, HashMapEvent resultEvent) throws IOException {
         Instant eventTime = resultEvent.getEventTimeStamp();
         Instant lowerBound = eventTime.minus(ArchiveChannel.SAVE_META_DATA_PERIOD_SECS, ChronoUnit.SECONDS);
-        try (EventStream strm = getStreamForIteration(
-                pvName, path, eventTime, dbrType, BiDirectionalIterable.IterationDirection.BACKWARDS)) {
-            for (Event event : strm) {
-                if (event.getEventTimeStamp().isBefore(lowerBound)) {
-                    break;
-                }
-                if (event instanceof FieldValues fv && fv.hasFieldValues()) {
-                    copyNotSetFieldValues(fv, resultEvent);
+        for (Path path : paths) {
+            try (EventStream strm = getStreamForIteration(
+                    pvName, path, eventTime, dbrType, BiDirectionalIterable.IterationDirection.BACKWARDS)) {
+                for (Event event : strm) {
+                    if (event.getEventTimeStamp().isBefore(lowerBound)) {
+                        return resultEvent;
+                    }
+                    if (event instanceof FieldValues fv && fv.hasFieldValues()) {
+                        copyNotSetFieldValues(fv, resultEvent);
+                    }
                 }
             }
         }
