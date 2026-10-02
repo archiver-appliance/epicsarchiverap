@@ -154,12 +154,12 @@ public class ClusterSinglePVTest {
                 pluginString(
                         plainStorageType,
                         "localhost",
-                        "name=LTS&rootFolder=" + ltsFolder + "&partitionGranularity=PARTITION_YEAR"),
+                        "name=LTS&rootFolder=" + ltsFolder + "&partitionGranularity=PARTITION_HOUR"),
                 configService);
 
-        Instant refresh = Instant.parse((year - 1) + "-06-15T00:00:00Z");
-        Instant start = refresh.plusSeconds(3600);
-        Instant end = refresh.plusSeconds(7200);
+        Instant refresh = Instant.parse((year - 1) + "-06-15T06:59:00Z");
+        Instant start = refresh.plusSeconds(120);
+        Instant end = start.plusSeconds(120);
         ArrayListEventStream events = new ArrayListEventStream(
                 (short) (year - 1),
                 new RemotableEventStreamDesc(ArchDBRTypes.DBR_SCALAR_DOUBLE, metadataPV, (short) (year - 1)));

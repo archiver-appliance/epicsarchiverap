@@ -231,6 +231,39 @@ class FieldValuesGetDataAtTimeTest {
         }
     }
 
+    @ParameterizedTest
+    @EnumSource(
+            value = PlainStorageType.class,
+            names = {"PB", "PARQUET"})
+    void lookupShouldMergeMetadataAcrossHourlyPartitions(PlainStorageType plainStorageType) throws Exception {
+        String pvName = "hourly-metadata-" + plainStorageType.name().toLowerCase();
+        PlainStoragePlugin plugin = createPlugin(plainStorageType, "hourly", PartitionGranularity.PARTITION_HOUR);
+        Instant refresh = TimeUtils.getStartOfYear(TimeUtils.getCurrentYear())
+                .plus(180, ChronoUnit.DAYS)
+                .plus(59, ChronoUnit.MINUTES);
+        Instant update = refresh.plus(2, ChronoUnit.MINUTES);
+        Instant sample = refresh.plus(4, ChronoUnit.MINUTES);
+        appendEvents(
+                plugin,
+                pvName,
+                event(refresh, 1.0, Map.of("HIHI", "initial", "LOLO", "initial")),
+                event(update, 2.0, Map.of("HIHI", "updated")),
+                event(sample, 3.0, Map.of()));
+
+        try (BasicContext context = new BasicContext()) {
+            Event result = plugin.dataAtTime(
+                    context,
+                    pvName,
+                    sample,
+                    sample.plus(5, ChronoUnit.MINUTES),
+                    Period.ofDays(1),
+                    BiDirectionalIterable.IterationDirection.BACKWARDS);
+            Assertions.assertNotNull(result);
+            Assertions.assertEquals(sample, result.getEventTimeStamp());
+            assertFields(result, Map.of("HIHI", "updated", "LOLO", "initial"));
+        }
+    }
+
     private PlainStoragePlugin createPlugin(
             PlainStorageType plainStorageType, String nameSuffix, PartitionGranularity granularity)
             throws IOException, ConfigException {
