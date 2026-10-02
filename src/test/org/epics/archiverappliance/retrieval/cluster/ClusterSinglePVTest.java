@@ -14,10 +14,15 @@ import org.epics.archiverappliance.Event;
 import org.epics.archiverappliance.EventStream;
 import org.epics.archiverappliance.TomcatSetup;
 import org.epics.archiverappliance.common.BasicContext;
+import org.epics.archiverappliance.common.POJOEvent;
 import org.epics.archiverappliance.common.TimeUtils;
+import org.epics.archiverappliance.common.remotable.ArrayListEventStream;
+import org.epics.archiverappliance.common.remotable.RemotableEventStreamDesc;
 import org.epics.archiverappliance.config.ArchDBRTypes;
 import org.epics.archiverappliance.config.ConfigService;
 import org.epics.archiverappliance.config.ConfigServiceForTests;
+import org.epics.archiverappliance.data.DBRTimeEvent;
+import org.epics.archiverappliance.data.ScalarValue;
 import org.epics.archiverappliance.retrieval.workers.CurrentThreadWorkerEventStream;
 import org.epics.archiverappliance.utils.simulation.SimulationEventStream;
 import org.epics.archiverappliance.utils.simulation.SineGenerator;
@@ -137,6 +142,61 @@ public class ClusterSinglePVTest {
                         pvName, pbplugin.getDataForPV(context, pvName, pluginstart, end))) {
             compareDataAndInstants(pvName, pvToDataNoRedirect.get(pvName), pv1ResultsStream);
         }
+    }
+
+    @ParameterizedTest
+    @EnumSource(PlainStorageType.class)
+    public void metadataAtStartAndEndAcrossCluster(PlainStorageType plainStorageType) throws Exception {
+        String metadataPV = pvName + ":metadata:" + plainStorageType.name();
+        ConfigService configService = new ConfigServiceForTests(-1);
+        PlainStoragePlugin plugin = new PlainStoragePlugin(plainStorageType);
+        plugin.initialize(
+                pluginString(
+                        plainStorageType,
+                        "localhost",
+                        "name=LTS&rootFolder=" + ltsFolder + "&partitionGranularity=PARTITION_YEAR"),
+                configService);
+
+        Instant refresh = Instant.parse((year - 1) + "-06-15T00:00:00Z");
+        Instant start = refresh.plusSeconds(3600);
+        Instant end = refresh.plusSeconds(7200);
+        ArrayListEventStream events = new ArrayListEventStream(
+                (short) (year - 1),
+                new RemotableEventStreamDesc(ArchDBRTypes.DBR_SCALAR_DOUBLE, metadataPV, (short) (year - 1)));
+        events.add(metadataEvent(refresh, 1.0, Map.of("HIHI", "initial", "LOLO", "initial", "HIGH", "initial")));
+        events.add(metadataEvent(start, 2.0, Map.of("HIHI", "at-start")));
+        events.add(metadataEvent(end, 3.0, Map.of("LOLO", "at-end")));
+        events.add(metadataEvent(end.plusSeconds(3600), 4.0, Map.of("HIGH", "after-end")));
+        try (BasicContext context = new BasicContext()) {
+            plugin.appendData(context, metadataPV, events);
+        }
+        updateTypeInfo(configService, plugin, metadataPV, "2013-11-11T14:49:58.523Z", "appliance1");
+
+        String url = DATA_RETRIEVAL_URL + "/data/getData.json?pv="
+                + URLEncoder.encode(metadataPV, StandardCharsets.UTF_8)
+                + "&from=" + URLEncoder.encode(start.toString(), StandardCharsets.UTF_8)
+                + "&to=" + URLEncoder.encode(end.toString(), StandardCharsets.UTF_8)
+                + "&fetchStartMetadata=true&fetchEndMetadata=true";
+        JSONArray result = getURLContentAsJSONArray(url, true);
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(1, result.size());
+        JSONObject response = (JSONObject) result.get(0);
+        Assertions.assertEquals(2, ((JSONArray) response.get("data")).size());
+        JSONObject meta = (JSONObject) response.get("meta");
+        Assertions.assertEquals(metadataPV, meta.get("name"));
+        Assertions.assertEquals("at-start", meta.get("start_HIHI"));
+        Assertions.assertEquals("initial", meta.get("start_LOLO"));
+        Assertions.assertEquals("initial", meta.get("start_HIGH"));
+        Assertions.assertEquals("at-start", meta.get("end_HIHI"));
+        Assertions.assertEquals("at-end", meta.get("end_LOLO"));
+        Assertions.assertEquals("initial", meta.get("end_HIGH"));
+    }
+
+    private static DBRTimeEvent metadataEvent(Instant time, double value, Map<String, String> fields) {
+        DBRTimeEvent event = (DBRTimeEvent)
+                new POJOEvent(ArchDBRTypes.DBR_SCALAR_DOUBLE, time, new ScalarValue<>(value), 0, 0).makeClone();
+        event.setFieldValues(new HashMap<>(fields), false);
+        return event;
     }
 
     private Map<String, List<JSONObject>> retrieveJsonResults(String startString, String endString) throws IOException {
