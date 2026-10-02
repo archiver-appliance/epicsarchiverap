@@ -1050,6 +1050,13 @@ public class EPICS_V3_PV implements PV, ControllingPV, ConnectionListener, Monit
      */
     private void saveMetaDataOnceEveryDay(DBRTimeEvent lastEvent) {
         HashMap<String, String> tempHashMap = new HashMap<String, String>();
+        if (this.totalMetaInfo.getUnit() != null) {
+            HashMap<String, String> controlFields = new HashMap<>();
+            this.totalMetaInfo.addToDict(controlFields);
+            for (String field : List.of("HOPR", "LOPR", "HIHI", "HIGH", "LOW", "LOLO", "DRVH", "DRVL")) {
+                tempHashMap.put(field, controlFields.get(field));
+            }
+        }
         if (lastEvent.hasFieldValues()) {
             tempHashMap.putAll(lastEvent.getFields());
         }
@@ -1088,7 +1095,7 @@ public class EPICS_V3_PV implements PV, ControllingPV, ConnectionListener, Monit
                 lastEvent.setFieldValues(tempHashMap, true);
                 changedarchiveFieldsData.clear();
             }
-            if (!allarchiveFieldsData.isEmpty()) {
+            if (!allarchiveFieldsData.isEmpty() || this.totalMetaInfo.getUnit() != null) {
                 long nowES = TimeUtils.getCurrentEpochSeconds();
                 if ((nowES - archiveFieldsSavedAtEpSec) >= ArchiveChannel.getConfiguredMetaDataPeriodSecs()) {
                     saveMetaDataOnceEveryDay(lastEvent);
