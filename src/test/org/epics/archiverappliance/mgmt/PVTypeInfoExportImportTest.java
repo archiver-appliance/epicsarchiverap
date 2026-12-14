@@ -40,7 +40,7 @@ public class PVTypeInfoExportImportTest {
         origTypeInfo.setSamplingPeriod(policyConfig.getSamplingPeriod());
         origTypeInfo.setDataStores(policyConfig.getDataStores());
         origTypeInfo.setCreationTime(TimeUtils.now());
-        origTypeInfo.setApplianceIdentity(configService.getMyApplianceInfo().getIdentity());
+        origTypeInfo.setApplianceIdentity(configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity());
         configService.updateTypeInfoForPV(pvName, origTypeInfo);
         PVTypeInfo typeInfo = configService.getTypeInfoForPV(pvName);
         JSONEncoder<PVTypeInfo> typeInfoEncoder = JSONEncoder.getEncoder(PVTypeInfo.class);

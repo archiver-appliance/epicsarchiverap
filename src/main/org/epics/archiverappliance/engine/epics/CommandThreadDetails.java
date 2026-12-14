@@ -8,8 +8,8 @@
 package org.epics.archiverappliance.engine.epics;
 
 import org.epics.archiverappliance.common.reports.Details;
-import org.epics.archiverappliance.config.ConfigService;
 import org.epics.archiverappliance.config.ApplianceLifecycle.WAR_FILE;
+import org.epics.archiverappliance.config.ConfigService;
 import org.epics.archiverappliance.engine.pv.EngineContext;
 
 import java.util.LinkedList;
@@ -32,6 +32,6 @@ public class CommandThreadDetails implements Details {
 
     @Override
     public WAR_FILE source() {
-        return ConfigService.WAR_FILE.ENGINE;
+        return WAR_FILE.ENGINE;
     }
 }

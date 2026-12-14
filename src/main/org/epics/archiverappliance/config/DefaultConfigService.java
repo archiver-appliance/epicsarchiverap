@@ -339,13 +339,13 @@ public class DefaultConfigService implements ConfigService {
         lifecycle.readyToJoin();
         if (lifecycle.getWarFile() == WAR_FILE.MGMT) {
             logger.info("Scheduling webappReady's for the mgmt webapp ");
-            MgmtPostStartup mgmtPostStartup = new MgmtPostStartup(this);
+            MgmtPostStartup mgmtPostStartup = new MgmtPostStartup(lifecycle, mgmtRuntime);
             ScheduledFuture<?> postStartupFuture =
                     lifecycle.scheduleAtFixedRate(mgmtPostStartup, 10, 20, TimeUnit.SECONDS);
             mgmtPostStartup.setCancellingFuture(postStartupFuture);
         } else {
             logger.info("Scheduling webappReady's for the non-mgmt webapp " + lifecycle.getWarFile().toString());
-            NonMgmtPostStartup nonMgmtPostStartup = new NonMgmtPostStartup(this, lifecycle.getWarFile().toString());
+            NonMgmtPostStartup nonMgmtPostStartup = new NonMgmtPostStartup(lifecycle);
             ScheduledFuture<?> postStartupFuture =
                     lifecycle.scheduleAtFixedRate(nonMgmtPostStartup, 10, 20, TimeUnit.SECONDS);
             nonMgmtPostStartup.setCancellingFuture(postStartupFuture);

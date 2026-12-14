@@ -11,10 +11,11 @@ import com.google.common.eventbus.Subscribe;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.epics.archiverappliance.Event;
+import org.epics.archiverappliance.config.ApplianceLifecycle;
 import org.epics.archiverappliance.config.ConfigService;
 import org.epics.archiverappliance.config.PVTypeInfo;
-import org.epics.archiverappliance.config.PVTypeInfoEvent;
 import org.epics.archiverappliance.config.PVTypeInfoEvent.ChangeType;
+import org.epics.archiverappliance.config.PVTypeInfoEvent;
 import org.epics.archiverappliance.config.StoragePluginURLParser;
 import org.epics.archiverappliance.etl.ETLDest;
 import org.epics.archiverappliance.etl.ETLSource;
@@ -45,6 +46,7 @@ public final class PBThreeTierETLPVLookup {
     private static final Logger configlogger = LogManager.getLogger("config." + PBThreeTierETLPVLookup.class.getName());
 
     private ConfigService configService = null;
+    private final ApplianceLifecycle lifecycle;
 
     private boolean isRunningInsideUnitTests = false;
 
@@ -71,7 +73,8 @@ public final class PBThreeTierETLPVLookup {
 
     public PBThreeTierETLPVLookup(ConfigService configService) {
         this.configService = configService;
-        configService.addShutdownHook(new ETLShutdownThread(this));
+        this.lifecycle = configService.getApplianceLifecycle();
+        lifecycle.addShutdownHook(new ETLShutdownThread(this));
     }
 
     /**
@@ -105,12 +108,12 @@ public final class PBThreeTierETLPVLookup {
                 typeInfo.getApplianceIdentity());
         if (typeInfo.isPaused()
                 || !typeInfo.getApplianceIdentity()
-                        .equals(configService.getMyApplianceInfo().getIdentity())) {
+                        .equals(lifecycle.getMyApplianceInfo().getIdentity())) {
             logger.debug("Deleting ETL jobs for {} based on PVTypeInfo change ", pvName);
             deleteETLJobs(pvName);
         } else if (!typeInfo.isPaused()
                 && typeInfo.getApplianceIdentity()
-                        .equals(configService.getMyApplianceInfo().getIdentity())) {
+                        .equals(lifecycle.getMyApplianceInfo().getIdentity())) {
             logger.debug("Adding ETL jobs for {} based on PVTypeInfo change", pvName);
             addETLJobs(pvName, typeInfo);
         }
@@ -119,7 +122,7 @@ public final class PBThreeTierETLPVLookup {
     private void startETLJobsOnStartup() {
         configlogger.info("Beginning ETL post startup");
         try {
-            configService.getEventBus().register(this);
+            lifecycle.getEventBus().register(this);
             Set<String> pVsForThisAppliance = configService.getPVsForThisAppliance();
             if (pVsForThisAppliance != null) {
                 for (String pvName : pVsForThisAppliance) {

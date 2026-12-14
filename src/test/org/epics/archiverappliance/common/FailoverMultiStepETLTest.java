@@ -177,7 +177,7 @@ public class FailoverMultiStepETLTest {
 
         destPVTypeInfo.setPaused(false);
         destPVTypeInfo.setPvName(pvName);
-        destPVTypeInfo.setApplianceIdentity(configService.getMyApplianceInfo().getIdentity());
+        destPVTypeInfo.setApplianceIdentity(configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity());
         destPVTypeInfo.setChunkKey(configService.getPVNameToKeyConverter().convertPVNameToKey(pvName));
         destPVTypeInfo.setCreationTime(TimeUtils.convertFromISO8601String("2020-11-11T14:49:58.523Z"));
         destPVTypeInfo.setModificationTime(TimeUtils.now());
@@ -195,7 +195,7 @@ public class FailoverMultiStepETLTest {
                 + URLEncoder.encode(destMTSUrl, "UTF-8")
                 + "&other=" + URLEncoder.encode(otherURL, "UTF-8");
         configService.updateTypeInfoForPV(pvName, destPVTypeInfo);
-        configService.registerPVToAppliance(pvName, configService.getMyApplianceInfo());
+        configService.registerPVToAppliance(pvName, configService.getApplianceLifecycle().getMyApplianceInfo());
         configService.getETLLookup().manualControlForUnitTests();
     }
 

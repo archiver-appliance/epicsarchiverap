@@ -215,7 +215,7 @@ public class ZeroByteFilesTest {
         String[] dataStores = new String[] {etlSrc.getURLRepresentation(), etlDest.getURLRepresentation()};
         typeInfo.setDataStores(dataStores);
         configService.updateTypeInfoForPV(pvName, typeInfo);
-        configService.registerPVToAppliance(pvName, configService.getMyApplianceInfo());
+        configService.registerPVToAppliance(pvName, configService.getApplianceLifecycle().getMyApplianceInfo());
 
         // Now do ETL...
         Instant timeETLruns = TimeUtils.plusDays(TimeUtils.now(), 365 * 10);

@@ -61,7 +61,7 @@ public class ModifyMetaFieldsAction implements BPLAction {
         }
 
         ApplianceInfo infoForPV = configService.getApplianceForPV(pvName);
-        if (!infoForPV.equals(configService.getMyApplianceInfo())) {
+        if (!infoForPV.equals(configService.getApplianceLifecycle().getMyApplianceInfo())) {
             // Route to the appliance that hosts the PVTypeInfo
             StringWriter buf = new StringWriter();
             buf.append(infoForPV.getMgmtURL());

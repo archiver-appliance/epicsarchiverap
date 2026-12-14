@@ -77,7 +77,7 @@ public class ETLWithRecurringFilesTest {
     @AfterAll
     static void tearDownAll() {
 
-        configService.shutdownNow();
+        configService.getApplianceLifecycle().shutdownNow();
     }
 
     /**
@@ -122,7 +122,7 @@ public class ETLWithRecurringFilesTest {
             };
             typeInfo.setDataStores(dataStores);
             configService.updateTypeInfoForPV(pvName, typeInfo);
-            configService.registerPVToAppliance(pvName, configService.getMyApplianceInfo());
+            configService.registerPVToAppliance(pvName, configService.getApplianceLifecycle().getMyApplianceInfo());
             configService.getETLLookup().manualControlForUnitTests();
         }
 
@@ -185,7 +185,7 @@ public class ETLWithRecurringFilesTest {
                     new String[] {etlTestPlugins.src().getURLRepresentation(), etlNewDest.getURLRepresentation()};
             typeInfo2.setDataStores(dataStores2);
             newConfigService.updateTypeInfoForPV(pvName, typeInfo2);
-            newConfigService.registerPVToAppliance(pvName, newConfigService.getMyApplianceInfo());
+            newConfigService.registerPVToAppliance(pvName, newConfigService.getApplianceLifecycle().getMyApplianceInfo());
             newConfigService.getETLLookup().manualControlForUnitTests();
 
             logger.debug(

@@ -125,7 +125,7 @@ public class ReshardPV implements BPLAction {
         HashMap<String, Object> infoValues = new HashMap<String, Object>();
         resp.setContentType(MimeTypeConstants.APPLICATION_JSON);
 
-        if (!destApplianceIdentity.equals(configService.getMyApplianceInfo().getIdentity())) {
+        if (!destApplianceIdentity.equals(configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity())) {
             String redirectURL = destApplianceInfo.getMgmtURL()
                     + "/reshardPV?pv="
                     + URLEncoder.encode(srcPVName, "UTF-8")
@@ -213,9 +213,9 @@ public class ReshardPV implements BPLAction {
         destTypeInfo.setCreationTime(srcTypeInfo.getCreationTime());
         destTypeInfo.setModificationTime(TimeUtils.now());
         try {
-            destTypeInfo.setApplianceIdentity(configService.getMyApplianceInfo().getIdentity());
+            destTypeInfo.setApplianceIdentity(configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity());
             configService.updateTypeInfoForPV(destPVName, destTypeInfo);
-            configService.registerPVToAppliance(destPVName, configService.getMyApplianceInfo());
+            configService.registerPVToAppliance(destPVName, configService.getApplianceLifecycle().getMyApplianceInfo());
         } catch (AlreadyRegisteredException ex) {
             try (PrintWriter out = resp.getWriter()) {
                 String errorMsg = "Temporary PV name is already registered " + destPVName + ". Giving up on resharding "
@@ -228,7 +228,7 @@ public class ReshardPV implements BPLAction {
         }
 
         logger.info("Registered temp PV " + destPVName + " to appliance "
-                + configService.getMyApplianceInfo().getIdentity());
+                + configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity());
 
         StoragePlugin destPlugin = null;
         for (String store : destTypeInfo.getDataStores()) {
@@ -289,7 +289,7 @@ public class ReshardPV implements BPLAction {
         }
 
         long afterEventCount = getEventCount(
-                configService, configService.getMyApplianceInfo(), destPVName, distantPast, distantFuture);
+                configService, configService.getApplianceLifecycle().getMyApplianceInfo(), destPVName, distantPast, distantFuture);
         logger.info("After data transfer, we have " + afterEventCount + " events");
 
         if (beforeEventCount != afterEventCount) {
@@ -327,7 +327,7 @@ public class ReshardPV implements BPLAction {
             infoValues.put("deleteOriginal", "ok");
         }
 
-        String renameURL = configService.getMyApplianceInfo().getMgmtURL() + "/renamePV?pv="
+        String renameURL = configService.getApplianceLifecycle().getMyApplianceInfo().getMgmtURL() + "/renamePV?pv="
                 + URLEncoder.encode(destPVName, "UTF-8")
                 + "&newname="
                 + URLEncoder.encode(srcPVName, "UTF-8");
@@ -360,7 +360,7 @@ public class ReshardPV implements BPLAction {
 
     private void cleanupTemporaryPV(ConfigService configService, String destPVName) {
         try {
-            String deleteURL = configService.getMyApplianceInfo().getMgmtURL() + "/deletePV?pv="
+            String deleteURL = configService.getApplianceLifecycle().getMyApplianceInfo().getMgmtURL() + "/deletePV?pv="
                     + URLEncoder.encode(destPVName, "UTF-8") + "&deleteData=true";
             logger.info("Deleting temporary PV from system using " + deleteURL);
             GetUrlContent.getURLContentAsJSONObject(deleteURL);

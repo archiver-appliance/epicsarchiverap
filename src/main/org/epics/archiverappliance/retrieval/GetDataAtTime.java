@@ -343,7 +343,7 @@ public class GetDataAtTime {
         PVTypeInfo typeInfo = PVNames.determineAppropriatePVTypeInfo(pvName, configService);
         if (typeInfo == null) return null;
         if (!typeInfo.getApplianceIdentity()
-                .equals(configService.getMyApplianceInfo().getIdentity())) return null;
+                .equals(configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity())) return null;
 
         pvName = typeInfo.getPvName();
 

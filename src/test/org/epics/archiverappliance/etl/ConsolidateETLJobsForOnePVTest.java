@@ -121,7 +121,7 @@ class ConsolidateETLJobsForOnePVTest {
     @AfterAll
     public static void tearDown() throws Exception {
         // FileUtils.deleteDirectory(new File(rootFolderName));
-        configService.shutdownNow();
+        configService.getApplianceLifecycle().shutdownNow();
     }
 
     static long dayCount = 10;
@@ -219,7 +219,7 @@ class ConsolidateETLJobsForOnePVTest {
         };
         typeInfo.setDataStores(dataStores);
         configService.updateTypeInfoForPV(pvName, typeInfo);
-        configService.registerPVToAppliance(pvName, configService.getMyApplianceInfo());
+        configService.registerPVToAppliance(pvName, configService.getApplianceLifecycle().getMyApplianceInfo());
         configService.getETLLookup().manualControlForUnitTests();
     }
 

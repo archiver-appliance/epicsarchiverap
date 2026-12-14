@@ -4,8 +4,8 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.epics.archiverappliance.common.BPLAction;
 import org.epics.archiverappliance.config.ApplianceInfo;
-import org.epics.archiverappliance.config.ConfigService;
 import org.epics.archiverappliance.config.ApplianceLifecycle.WAR_FILE;
+import org.epics.archiverappliance.config.ConfigService;
 import org.epics.archiverappliance.utils.ui.GetUrlContent;
 
 import java.io.IOException;
@@ -38,8 +38,8 @@ public class WebappReady implements BPLAction {
                     "Received a webAppReady with an invalid webapp parameter to identify the webapp - " + webApp);
             return;
         }
-        if (configService.isStartupComplete()) {
-            ApplianceInfo myApplianceInfo = configService.getMyApplianceInfo();
+        if (configService.getApplianceLifecycle().isStartupComplete()) {
+            ApplianceInfo myApplianceInfo = configService.getApplianceLifecycle().getMyApplianceInfo();
             switch (warFile) {
                 case RETRIEVAL: {
                     String url = myApplianceInfo.getRetrievalURL() + "/postStartup";

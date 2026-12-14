@@ -182,9 +182,9 @@ public class GetDataAtTimeForPVFromStoresTest {
             PVTypeInfo typeInfo = new PVTypeInfo(pvName, ArchDBRTypes.DBR_SCALAR_DOUBLE, true, 1);
             String[] dataStores = new String[] {storageStrings.get(plainStorageType)};
             typeInfo.setDataStores(dataStores);
-            typeInfo.setApplianceIdentity(configService.getMyApplianceInfo().getIdentity());
+            typeInfo.setApplianceIdentity(configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity());
             configService.updateTypeInfoForPV(pvName, typeInfo);
-            configService.registerPVToAppliance(pvName, configService.getMyApplianceInfo());
+            configService.registerPVToAppliance(pvName, configService.getApplianceLifecycle().getMyApplianceInfo());
         } catch (AlreadyRegisteredException ex) {
             throw new IOException(ex);
         }

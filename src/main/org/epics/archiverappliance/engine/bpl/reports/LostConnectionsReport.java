@@ -44,7 +44,7 @@ public class LostConnectionsReport implements BPLAction {
         resp.setContentType(MimeTypeConstants.APPLICATION_JSON);
         List<PVLostConnections> lostConnections = getLostConnections(configService, limit);
         LinkedList<HashMap<String, String>> result = new LinkedList<HashMap<String, String>>();
-        String identity = configService.getMyApplianceInfo().getIdentity();
+        String identity = configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity();
         try (PrintWriter out = resp.getWriter()) {
             for (PVLostConnections lostConnection : lostConnections) {
                 HashMap<String, String> pvStatus = new HashMap<String, String>();

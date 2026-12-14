@@ -34,7 +34,7 @@ public class ResetFailoverCachesForThisAppliance implements BPLAction {
             configService.resetFailoverCaches();
             LinkedList<HashMap<String, String>> ret = new LinkedList<HashMap<String, String>>();
             HashMap<String, String> status = new HashMap<String, String>();
-            status.put("appliance", configService.getMyApplianceInfo().getIdentity());
+            status.put("appliance", configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity());
             status.put("status", "ok");
             ret.add(status);
             out.println(JSONValue.toJSONString(ret));

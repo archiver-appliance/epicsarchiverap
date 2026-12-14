@@ -94,7 +94,7 @@ public class ETLTimeTest {
 
     @AfterAll
     public static void tearDown() throws Exception {
-        configService.shutdownNow();
+        configService.getApplianceLifecycle().shutdownNow();
     }
 
     @ParameterizedTest
@@ -136,7 +136,7 @@ public class ETLTimeTest {
                     new String[] {stsStoragePlugin.getURLRepresentation(), mtsStoragePlugin.getURLRepresentation()};
             typeInfo.setDataStores(dataStores);
             configService.updateTypeInfoForPV(pvName, typeInfo);
-            configService.registerPVToAppliance(pvName, configService.getMyApplianceInfo());
+            configService.registerPVToAppliance(pvName, configService.getApplianceLifecycle().getMyApplianceInfo());
             pvs.add(pvName);
         }
         configService.getETLLookup().manualControlForUnitTests();

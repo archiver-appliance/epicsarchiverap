@@ -3,8 +3,8 @@ package org.epics.archiverappliance.common;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.epics.archiverappliance.config.ApplianceInfo;
-import org.epics.archiverappliance.config.ConfigService;
 import org.epics.archiverappliance.config.ApplianceLifecycle.WAR_FILE;
+import org.epics.archiverappliance.config.ConfigService;
 import org.epics.archiverappliance.config.DefaultConfigService;
 import org.epics.archiverappliance.utils.ui.GetUrlContent;
 import org.epics.archiverappliance.utils.ui.MimeTypeConstants;
@@ -31,7 +31,7 @@ public class ProcessMetricsChartData implements BPLAction {
             resp.sendError(HttpServletResponse.SC_NOT_FOUND);
             return;
         }
-        if (!identity.equals(configService.getMyApplianceInfo().getIdentity())) {
+        if (!identity.equals(configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity())) {
             String url = configService.getAppliance(identity).getMgmtURL() + "/" + req.getPathInfo() + "?appliance="
                     + URLEncoder.encode(identity, "UTF-8");
             logger.debug("Proxying " + url);
@@ -45,11 +45,11 @@ public class ProcessMetricsChartData implements BPLAction {
         // just yet.
         DefaultConfigService defaultConfigService = (DefaultConfigService) configService;
         ProcessMetrics processMetrics = defaultConfigService.getProcessMetrics();
-        assert (configService.getWarFile() == WAR_FILE.MGMT);
+        assert (configService.getApplianceLifecycle().getWarFile() == WAR_FILE.MGMT);
         HashMap<String, Object> myProcessMetricsJSON =
-                processMetrics.getProcessMetricsJSON(configService.getWarFile().name() + "_");
+                processMetrics.getProcessMetricsJSON(configService.getApplianceLifecycle().getWarFile().name() + "_");
 
-        ApplianceInfo myApplianceInfo = configService.getMyApplianceInfo();
+        ApplianceInfo myApplianceInfo = configService.getApplianceLifecycle().getMyApplianceInfo();
         // In this case we have combine the results from the various wars
         logger.debug("Asking for process metrics from engine using " + myApplianceInfo.getEngineURL()
                 + "/getProcessMetrics");

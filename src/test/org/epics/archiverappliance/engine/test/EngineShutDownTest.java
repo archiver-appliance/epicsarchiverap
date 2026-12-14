@@ -78,7 +78,7 @@ public class EngineShutDownTest {
                                     .size()
                             >= 100);
 
-            testConfigService.shutdownNow();
+            testConfigService.getApplianceLifecycle().shutdownNow();
             Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> !testConfigService
                     .getPVsForThisAppliance()
                     .iterator()

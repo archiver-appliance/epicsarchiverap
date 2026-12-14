@@ -35,10 +35,11 @@ import org.epics.archiverappliance.common.TimeSpan;
 import org.epics.archiverappliance.common.TimeUtils;
 import org.epics.archiverappliance.common.remotable.RemotableEventStreamDesc;
 import org.epics.archiverappliance.config.ApplianceInfo;
+import org.epics.archiverappliance.config.ApplianceLifecycle.STARTUP_SEQUENCE;
+import org.epics.archiverappliance.config.ApplianceLifecycle;
 import org.epics.archiverappliance.config.ArchDBRTypes;
 import org.epics.archiverappliance.config.ChannelArchiverDataServerPVInfo;
 import org.epics.archiverappliance.config.ConfigService;
-import org.epics.archiverappliance.config.ApplianceLifecycle.STARTUP_SEQUENCE;
 import org.epics.archiverappliance.config.PVNames;
 import org.epics.archiverappliance.config.PVTypeInfo;
 import org.epics.archiverappliance.config.StoragePluginURLParser;
@@ -117,6 +118,7 @@ public class DataRetrievalServlet extends HttpServlet {
     // Must be an instance field: with several appliances embedded in one JVM (integration tests),
     // a static here would let the last webapp to initialize hijack every appliance's retrieval.
     private ConfigService configService = null;
+    private ApplianceLifecycle lifecycle;
 
     static {
         mimeresponses.put("raw", new MimeMappingInfo(PBRAWResponse.class, "application/x-protobuf"));
@@ -347,7 +349,7 @@ public class DataRetrievalServlet extends HttpServlet {
         String pvName = req.getParameter("pv");
 
         if (check(
-                configService.getStartupState() != STARTUP_SEQUENCE.STARTUP_COMPLETE,
+                lifecycle.getStartupState() != STARTUP_SEQUENCE.STARTUP_COMPLETE,
                 "Cannot process data retrieval requests for PV " + pvName
                         + " until the appliance has completely started up.",
                 resp,
@@ -433,7 +435,7 @@ public class DataRetrievalServlet extends HttpServlet {
             applianceForPV = configService.getAppliance(typeInfo.getApplianceIdentity());
         }
 
-        if (!applianceForPV.equals(configService.getMyApplianceInfo())) {
+        if (!applianceForPV.equals(lifecycle.getMyApplianceInfo())) {
             // Data for pv is elsewhere. Proxy/redirect and return.
             proxyRetrievalRequest(req, resp, pvName, applianceForPV.getRetrievalURL() + "/../data");
             return;
@@ -656,7 +658,7 @@ public class DataRetrievalServlet extends HttpServlet {
                     typeInfo = new PVTypeInfo(pvName, templateTypeInfo);
                     typeInfo.setPaused(true);
                     typeInfo.setApplianceIdentity(
-                            configService.getMyApplianceInfo().getIdentity());
+                            lifecycle.getMyApplianceInfo().getIdentity());
                     // Somehow tell the code downstream that this is a fake typeInfo.
                     typeInfo.setSamplingMethod(SamplingMethod.DONT_ARCHIVE);
                     logger.debug("Using a template PV for {}. Need to determine the actual DBR type.", pvName);
@@ -754,7 +756,7 @@ public class DataRetrievalServlet extends HttpServlet {
 
         // Ensuring that the AA has finished starting up before requests are accepted.
         if (check(
-                configService.getStartupState() != STARTUP_SEQUENCE.STARTUP_COMPLETE,
+                lifecycle.getStartupState() != STARTUP_SEQUENCE.STARTUP_COMPLETE,
                 "Cannot process data retrieval requests for specified PVs (" + StringUtils.join(pvNames, ", ")
                         + ") until the appliance has completely started up.",
                 resp,
@@ -888,7 +890,7 @@ public class DataRetrievalServlet extends HttpServlet {
         Map<String, ArrayList<PVInfoForClusterRetrieval>> applianceToPVs =
                 new HashMap<String, ArrayList<PVInfoForClusterRetrieval>>();
         for (int i = 0; i < pvNames.size(); i++) {
-            if (!applianceForPVs.get(i).equals(configService.getMyApplianceInfo())) {
+            if (!applianceForPVs.get(i).equals(lifecycle.getMyApplianceInfo())) {
 
                 ArrayList<PVInfoForClusterRetrieval> appliancePVs =
                         applianceToPVs.get(applianceForPVs.get(i).getMgmtURL());
@@ -1279,7 +1281,7 @@ public class DataRetrievalServlet extends HttpServlet {
                                                             dbrType,
                                                             !dbrType.isWaveForm(),
                                                             e.getSampleValue().getElementCount());
-                                                    typeInfo.setApplianceIdentity(configService
+                                                    typeInfo.setApplianceIdentity(lifecycle
                                                             .getMyApplianceInfo()
                                                             .getIdentity());
                                                     // Somehow tell the code downstream that this is a fake typeInfo.
@@ -1337,7 +1339,7 @@ public class DataRetrievalServlet extends HttpServlet {
                                             !dbrType.isWaveForm(),
                                             e.getSampleValue().getElementCount());
                                     typeInfo.setApplianceIdentity(
-                                            configService.getMyApplianceInfo().getIdentity());
+                                            lifecycle.getMyApplianceInfo().getIdentity());
                                     // Somehow tell the code downstream that this is a fake typeInfo.
                                     typeInfo.setSamplingMethod(SamplingMethod.DONT_ARCHIVE);
                                     logger.debug("Done creating a temporary typeinfo for pv " + pvName);
@@ -1382,6 +1384,7 @@ public class DataRetrievalServlet extends HttpServlet {
     @Override
     public void init() throws ServletException {
         configService = (ConfigService) this.getServletContext().getAttribute(ConfigService.CONFIG_SERVICE_NAME);
+        this.lifecycle = configService.getApplianceLifecycle();
     }
 
     /**
@@ -1701,7 +1704,7 @@ public class DataRetrievalServlet extends HttpServlet {
             PVTypeInfo typeInfo = new PVTypeInfo();
             typeInfo.setPvName(pvName);
             typeInfo.setPaused(true);
-            typeInfo.setApplianceIdentity(configService.getMyApplianceInfo().getIdentity());
+            typeInfo.setApplianceIdentity(lifecycle.getMyApplianceInfo().getIdentity());
             // Somehow tell the code downstream that this is a fake typeInfo.
             typeInfo.setSamplingMethod(SamplingMethod.DONT_ARCHIVE);
             typeInfo.setDataStores(dataStores.toArray(new String[0]));

@@ -50,7 +50,7 @@ public class PVMetricsTest {
 
     @AfterEach
     public void tearDown() throws Exception {
-        testConfigService.shutdownNow();
+        testConfigService.getApplianceLifecycle().shutdownNow();
         ioc.stopSIOC();
     }
 

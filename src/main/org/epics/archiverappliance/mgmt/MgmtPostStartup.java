@@ -6,8 +6,9 @@ import java.util.concurrent.ScheduledFuture;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.epics.archiverappliance.config.ApplianceInfo;
-import org.epics.archiverappliance.config.ConfigService;
+import org.epics.archiverappliance.config.ApplianceLifecycle.STARTUP_SEQUENCE;
 import org.epics.archiverappliance.config.ApplianceLifecycle.WAR_FILE;
+import org.epics.archiverappliance.config.ApplianceLifecycle;
 import org.epics.archiverappliance.config.exception.ConfigException;
 import org.epics.archiverappliance.utils.ui.GetUrlContent;
 
@@ -20,29 +21,31 @@ public class MgmtPostStartup implements Runnable {
 	private static Logger logger = LogManager.getLogger(MgmtPostStartup.class.getName());
 	private static Logger configlogger = LogManager.getLogger("config." + MgmtPostStartup.class.getName());
 	private ScheduledFuture<?> cancellingFuture;
-	private ConfigService configService;
+	private final ApplianceLifecycle lifecycle;
+	private final MgmtRuntimeState runtime;
 	
-	public MgmtPostStartup(ConfigService configService) {
-		this.configService = configService;
+	public MgmtPostStartup(ApplianceLifecycle lifecycle, MgmtRuntimeState runtime) {
+		this.lifecycle = lifecycle;
+		this.runtime = runtime;
 	}
 	
 	@Override
 	public void run() {
 		logger.info("About to run MgmtPostStartup");
-		if(this.configService.isStartupComplete()) {
+		if(this.lifecycle.isStartupComplete()) {
 			logger.info("Startup is complete for MgmtPostStartup");
-			if(this.configService.getMgmtRuntimeState().haveChildComponentsStartedUp()) { 
+			if(this.runtime.haveChildComponentsStartedUp()) {
 				cancellingFuture.cancel(false);
 			} else { 
 				this.checkIfAllComponentsHaveStartedUp();
-				if(this.configService.getMgmtRuntimeState().haveChildComponentsStartedUp()) { 
+				if(this.runtime.haveChildComponentsStartedUp()) {
 					cancellingFuture.cancel(false);
 				}
 			}
 		} else {
 			try { 
 				logger.debug("Before post startup in MgmtPostStartup");
-				configService.postStartup();
+				lifecycle.postStartup();
 				configlogger.info("Finished post startup for the mgmt webapp");
 			} catch(ConfigException ex) {
 				logger.error("Exception running post startup on the management app", ex);
@@ -59,15 +62,15 @@ public class MgmtPostStartup implements Runnable {
 		// In normal circumstances, the other apps should start up and go thru the webappReady/postStartup exchange
 		// However, in case the mgmt webapp crashes and is restarted by jsvc, we need to mimic the startup sequence...
 		try { 
-			ApplianceInfo myApplianceInfo = configService.getMyApplianceInfo();
+			ApplianceInfo myApplianceInfo = lifecycle.getMyApplianceInfo();
 			{
 				logger.debug("Asking for startup status from the retrieval web app");
 				String url = myApplianceInfo.getRetrievalURL() + "/startupState";
 				@SuppressWarnings("unchecked")
 				HashMap<String, String> retrievalStatus = (HashMap<String, String>)GetUrlContent.getURLContentAsJSONObject(url);
-				ConfigService.STARTUP_SEQUENCE retrievalStartupState = ConfigService.STARTUP_SEQUENCE.valueOf(retrievalStatus.get("status"));
-				if(retrievalStartupState == ConfigService.STARTUP_SEQUENCE.STARTUP_COMPLETE) { 
-					configService.getMgmtRuntimeState().componentStartedUp(WAR_FILE.RETRIEVAL);
+				STARTUP_SEQUENCE retrievalStartupState = STARTUP_SEQUENCE.valueOf(retrievalStatus.get("status"));
+				if(retrievalStartupState == STARTUP_SEQUENCE.STARTUP_COMPLETE) {
+					runtime.componentStartedUp(WAR_FILE.RETRIEVAL);
 				}
 			}
 			
@@ -76,9 +79,9 @@ public class MgmtPostStartup implements Runnable {
 				String url = myApplianceInfo.getEtlURL() + "/startupState";
 				@SuppressWarnings("unchecked")
 				HashMap<String, String> etlStatus = (HashMap<String, String>)GetUrlContent.getURLContentAsJSONObject(url);
-				ConfigService.STARTUP_SEQUENCE etlStartupState = ConfigService.STARTUP_SEQUENCE.valueOf(etlStatus.get("status"));
-				if(etlStartupState == ConfigService.STARTUP_SEQUENCE.STARTUP_COMPLETE) { 
-					configService.getMgmtRuntimeState().componentStartedUp(WAR_FILE.ETL);
+				STARTUP_SEQUENCE etlStartupState = STARTUP_SEQUENCE.valueOf(etlStatus.get("status"));
+				if(etlStartupState == STARTUP_SEQUENCE.STARTUP_COMPLETE) {
+					runtime.componentStartedUp(WAR_FILE.ETL);
 				}
 			}
 			
@@ -87,9 +90,9 @@ public class MgmtPostStartup implements Runnable {
 				String url = myApplianceInfo.getEngineURL() + "/startupState";
 				@SuppressWarnings("unchecked")
 				HashMap<String, String> engineStatus = (HashMap<String, String>)GetUrlContent.getURLContentAsJSONObject(url);
-				ConfigService.STARTUP_SEQUENCE engineStartupState = ConfigService.STARTUP_SEQUENCE.valueOf(engineStatus.get("status"));
-				if(engineStartupState == ConfigService.STARTUP_SEQUENCE.STARTUP_COMPLETE) { 
-					configService.getMgmtRuntimeState().componentStartedUp(WAR_FILE.ENGINE);
+				STARTUP_SEQUENCE engineStartupState = STARTUP_SEQUENCE.valueOf(engineStatus.get("status"));
+				if(engineStartupState == STARTUP_SEQUENCE.STARTUP_COMPLETE) {
+					runtime.componentStartedUp(WAR_FILE.ENGINE);
 				}
 			}
 			

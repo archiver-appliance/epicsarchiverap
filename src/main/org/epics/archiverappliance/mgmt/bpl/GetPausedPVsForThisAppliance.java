@@ -25,7 +25,7 @@ public class GetPausedPVsForThisAppliance implements BPLAction {
     public void execute(HttpServletRequest req, HttpServletResponse resp, ConfigService configService)
             throws IOException {
         logger.debug("Getting paused pvs for appliance "
-                + configService.getMyApplianceInfo().getIdentity());
+                + configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity());
         LinkedList<String> pausedPVSForThisAppliance = new LinkedList<String>();
         for (String pvName : configService.getPausedPVsInThisAppliance()) {
             pausedPVSForThisAppliance.add(pvName);
@@ -36,7 +36,7 @@ public class GetPausedPVsForThisAppliance implements BPLAction {
         } catch (Exception ex) {
             logger.error(
                     "Exception getting paused pvs for appliance "
-                            + configService.getMyApplianceInfo().getIdentity(),
+                            + configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity(),
                     ex);
             resp.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
         }

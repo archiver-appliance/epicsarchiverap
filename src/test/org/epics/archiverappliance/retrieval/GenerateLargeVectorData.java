@@ -97,6 +97,6 @@ public class GenerateLargeVectorData {
         logger.info("Done generating data for pv " + pvName + " using plugin " + plugin.getDescription() + " between "
                 + TimeUtils.convertToHumanReadableString(start) + " and "
                 + TimeUtils.convertToHumanReadableString(end));
-        configService.shutdownNow();
+        configService.getApplianceLifecycle().shutdownNow();
     }
 }

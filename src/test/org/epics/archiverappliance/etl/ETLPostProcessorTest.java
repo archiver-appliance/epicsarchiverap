@@ -67,7 +67,7 @@ public class ETLPostProcessorTest {
 
     @AfterAll
     public static void tearDown() throws Exception {
-        configService.shutdownNow();
+        configService.getApplianceLifecycle().shutdownNow();
     }
 
     private static int countAndValidateEvents(List<Callable<EventStream>> callables, String pvName) {
@@ -117,7 +117,7 @@ public class ETLPostProcessorTest {
                 new String[] {srcPlainPlugin.getURLRepresentation(), destPlainPlugin.getURLRepresentation()};
         typeInfo.setDataStores(dataStores);
         configService.updateTypeInfoForPV(pvName, typeInfo);
-        configService.registerPVToAppliance(pvName, configService.getMyApplianceInfo());
+        configService.registerPVToAppliance(pvName, configService.getApplianceLifecycle().getMyApplianceInfo());
         configService.getETLLookup().manualControlForUnitTests();
 
         for (int day = 0; day < 5; day++) {

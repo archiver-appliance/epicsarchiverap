@@ -4,8 +4,9 @@ import com.google.common.eventbus.Subscribe;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.epics.archiverappliance.common.TimeUtils;
-import org.epics.archiverappliance.config.ConfigService;
 import org.epics.archiverappliance.config.ApplianceLifecycle.WAR_FILE;
+import org.epics.archiverappliance.config.ApplianceLifecycle;
+import org.epics.archiverappliance.config.ConfigService;
 import org.epics.archiverappliance.config.MetaInfo;
 import org.epics.archiverappliance.config.pubsub.PubSubEvent;
 import org.epics.archiverappliance.mgmt.archivepv.ArchivePVState;
@@ -37,6 +38,7 @@ import java.util.concurrent.TimeUnit;
  */
 public class MgmtRuntimeState {
 	private ConfigService configService;
+	private final ApplianceLifecycle lifecycle;
 	private Map<String, ArchivePVState> currentPVRequests = Collections.synchronizedMap(new HashMap<String, ArchivePVState>());
 	private static Logger logger = LogManager.getLogger(MgmtRuntimeState.class.getName());
 	private static Logger configlogger = LogManager.getLogger("config." + MgmtRuntimeState.class.getName());
@@ -90,8 +92,8 @@ public class MgmtRuntimeState {
 			logger.debug("Removing " + pvName + " from config service archive pv requests");
 			configService.archiveRequestWorkflowCompleted(pvName);
 			logger.debug("Aborted pv archiving workflow for " + pvName + "Publishing event for engine...");
-			PubSubEvent pubSubEvent = new PubSubEvent("AbortComputeMetaInfo", myIdentity + "_" + ConfigService.WAR_FILE.ENGINE, pvName);
-			configService.getEventBus().post(pubSubEvent);
+			PubSubEvent pubSubEvent = new PubSubEvent("AbortComputeMetaInfo", myIdentity + "_" + WAR_FILE.ENGINE, pvName);
+			lifecycle.getEventBus().post(pubSubEvent);
 			return true;
 		}
 	}
@@ -111,14 +113,15 @@ public class MgmtRuntimeState {
 	
 	public MgmtRuntimeState(final ConfigService configService) {
 		this.configService = configService;
-		myIdentity = this.configService.getMyApplianceInfo().getIdentity();
-		configService.addShutdownHook(new Runnable() {
+		this.lifecycle = configService.getApplianceLifecycle();
+		myIdentity = lifecycle.getMyApplianceInfo().getIdentity();
+		lifecycle.addShutdownHook(new Runnable() {
 			@Override
 			public void run() {
 				archivePVWorkflow.shutdown();
 			}
 		});
-		configService.getEventBus().register(this);
+		lifecycle.getEventBus().register(this);
 		Properties installationProperties = configService.getInstallationProperties();
 		String batchSizeName = "org.epics.archiverappliance.mgmt.MgmtRuntimeState.archivePVWorkflowBatchSize";
 		if(installationProperties.containsKey(batchSizeName)) { 
@@ -219,7 +222,7 @@ public class MgmtRuntimeState {
 	
 	@Subscribe public void computeMetaInfo(PubSubEvent pubSubEvent) {
 		if(pubSubEvent.getDestination().equals("ALL") 
-				|| (pubSubEvent.getDestination().startsWith(myIdentity) && pubSubEvent.getDestination().endsWith(ConfigService.WAR_FILE.MGMT.toString()))) {
+				|| (pubSubEvent.getDestination().startsWith(myIdentity) && pubSubEvent.getDestination().endsWith(WAR_FILE.MGMT.toString()))) {
 			if(pubSubEvent.getType().equals("MetaInfoRequested")) {
 				String pvName = pubSubEvent.getPvName();
 				logger.debug("MetaInfoRequested for " + pvName);

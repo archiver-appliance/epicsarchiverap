@@ -69,7 +69,7 @@ public class ArchServletContextListener implements ServletContextListener {
         ConfigService configService =
                 (ConfigService) sce.getServletContext().getAttribute(ConfigService.CONFIG_SERVICE_NAME);
         try {
-            configService.shutdownNow();
+            configService.getApplianceLifecycle().shutdownNow();
         } catch (Throwable t) {
             logger.warn("Exception shutting down config service using shutdown hook ", t);
         }

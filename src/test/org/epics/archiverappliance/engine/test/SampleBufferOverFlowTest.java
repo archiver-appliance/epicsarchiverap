@@ -48,7 +48,7 @@ public class SampleBufferOverFlowTest {
 
     @AfterEach
     public void tearDown() throws Exception {
-        testConfigService.shutdownNow();
+        testConfigService.getApplianceLifecycle().shutdownNow();
         ioc.stopSIOC();
     }
 

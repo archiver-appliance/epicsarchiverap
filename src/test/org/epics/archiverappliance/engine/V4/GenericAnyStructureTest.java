@@ -74,7 +74,7 @@ public class GenericAnyStructureTest {
 
     @AfterEach
     public void tearDown() {
-        configService.shutdownNow();
+        configService.getApplianceLifecycle().shutdownNow();
         pvaServer.close();
     }
 

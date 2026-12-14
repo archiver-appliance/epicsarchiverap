@@ -6,8 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import org.epics.archiverappliance.config.ArchDBRTypes;
 import org.epics.archiverappliance.config.ConfigServiceForTests;
 import org.epics.archiverappliance.config.PVTypeInfo;
-import org.epics.archiverappliance.config.PVTypeInfoEvent;
 import org.epics.archiverappliance.config.PVTypeInfoEvent.ChangeType;
+import org.epics.archiverappliance.config.PVTypeInfoEvent;
 import org.epics.archiverappliance.engine.model.ArchiveChannel;
 import org.epics.archiverappliance.engine.model.MonitoredArchiveChannel;
 import org.epics.archiverappliance.engine.test.FakeWriter;
@@ -20,7 +20,7 @@ class EngineContextPVTypeInfoTest {
     @AfterEach
     void tearDown() {
         if (configService != null) {
-            configService.shutdownNow();
+            configService.getApplianceLifecycle().shutdownNow();
         }
     }
 

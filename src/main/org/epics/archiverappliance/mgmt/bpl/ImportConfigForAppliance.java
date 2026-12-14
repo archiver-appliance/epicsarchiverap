@@ -35,7 +35,7 @@ public class ImportConfigForAppliance implements BPLAction {
     @Override
     public void execute(HttpServletRequest req, HttpServletResponse resp, ConfigService configService)
             throws IOException {
-        ApplianceInfo myApplianceInfo = configService.getMyApplianceInfo();
+        ApplianceInfo myApplianceInfo = configService.getApplianceLifecycle().getMyApplianceInfo();
         String myIdentity = myApplianceInfo.getIdentity();
         logger.info("Importing configuration for appliance " + myIdentity + " using POST");
 

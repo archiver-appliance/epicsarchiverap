@@ -49,7 +49,7 @@ public class PvaGetApplianceInfo implements PvaAction {
 
 		ApplianceInfo applianceInfo;
 		if (id == null || id.equals("")) {
-			applianceInfo = configService.getMyApplianceInfo();
+			applianceInfo = configService.getApplianceLifecycle().getMyApplianceInfo();
 			logger.debug("No id specified, returning the id of this appliance " + applianceInfo.getIdentity());
 		} else {
 			logger.debug("Getting Appliance info for appliance with identity " + id);

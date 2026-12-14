@@ -88,7 +88,7 @@ public class EventStreamWrapTest {
         if (new File(shortTermFolderName).exists()) {
             FileUtils.deleteDirectory(new File(shortTermFolderName));
         }
-        configService.shutdownNow();
+        configService.getApplianceLifecycle().shutdownNow();
     }
 
     static void insertData(PlainStoragePlugin storagePlugin) throws IOException {

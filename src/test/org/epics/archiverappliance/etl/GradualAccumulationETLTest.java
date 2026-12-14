@@ -60,7 +60,7 @@ public class GradualAccumulationETLTest {
     @AfterAll
     public static void tearDown() {
 
-        configService.shutdownNow();
+        configService.getApplianceLifecycle().shutdownNow();
     }
 
     /**
@@ -114,7 +114,7 @@ public class GradualAccumulationETLTest {
         };
         typeInfo.setDataStores(dataStores);
         configService.updateTypeInfoForPV(pvName, typeInfo);
-        configService.registerPVToAppliance(pvName, configService.getMyApplianceInfo());
+        configService.registerPVToAppliance(pvName, configService.getApplianceLifecycle().getMyApplianceInfo());
         configService.getETLLookup().manualControlForUnitTests();
 
         while (secondsInTestingPeriod < granularity.getApproxSecondsPerChunk() * ratio) {

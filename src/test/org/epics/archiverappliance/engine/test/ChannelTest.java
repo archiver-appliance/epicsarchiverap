@@ -56,7 +56,7 @@ public class ChannelTest {
     @AfterAll
     public static void tearDown() throws Exception {
 
-        testConfigService.shutdownNow();
+        testConfigService.getApplianceLifecycle().shutdownNow();
         ioc.stopSIOC();
     }
 

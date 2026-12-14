@@ -24,7 +24,7 @@ public class ProxyUtils {
 	public static void routeURLToOtherAppliances(ConfigService configService, String pathAndQuery) { 
 		ArrayList<String> otherURLs = new ArrayList<String>();
 		for(ApplianceInfo info : configService.getAppliancesInCluster()) { 
-			if(!info.equals(configService.getMyApplianceInfo())) { 
+			if(!info.equals(configService.getApplianceLifecycle().getMyApplianceInfo())) {
 				otherURLs.add(info.getMgmtURL() + pathAndQuery);
 			}
 		}

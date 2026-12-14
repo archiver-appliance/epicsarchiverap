@@ -39,7 +39,7 @@ public class RecentlyAddedPVsforThisInstance implements BPLAction {
             limit = Integer.parseInt(limitStr);
         }
 
-        final String identity = configService.getMyApplianceInfo().getIdentity();
+        final String identity = configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity();
         final class RecentlyAddedPVInfo implements JSONAware {
             String pvName;
             Instant creationTimeStamp;

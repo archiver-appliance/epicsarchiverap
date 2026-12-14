@@ -70,7 +70,7 @@ public class SimpleETLTest {
     @AfterAll
     public static void tearDown() throws IOException {
 
-        configService.shutdownNow();
+        configService.getApplianceLifecycle().shutdownNow();
     }
 
     @AfterEach
@@ -107,7 +107,7 @@ public class SimpleETLTest {
         };
         typeInfo.setDataStores(dataStores);
         configService.updateTypeInfoForPV(pvName, typeInfo);
-        configService.registerPVToAppliance(pvName, configService.getMyApplianceInfo());
+        configService.registerPVToAppliance(pvName, configService.getApplianceLifecycle().getMyApplianceInfo());
         configService.getETLLookup().manualControlForUnitTests();
 
         short currentYear = TimeUtils.getCurrentYear();

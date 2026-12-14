@@ -5,7 +5,7 @@ import java.util.concurrent.ScheduledFuture;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.epics.archiverappliance.config.ApplianceInfo;
-import org.epics.archiverappliance.config.ConfigService;
+import org.epics.archiverappliance.config.ApplianceLifecycle;
 import org.epics.archiverappliance.utils.ui.GetUrlContent;
 
 /**
@@ -16,22 +16,20 @@ import org.epics.archiverappliance.utils.ui.GetUrlContent;
 public class NonMgmtPostStartup implements Runnable {
 	private static Logger logger = LogManager.getLogger(NonMgmtPostStartup.class.getName());
 	private ScheduledFuture<?> cancellingFuture;
-	private ConfigService configService;
-	private String warFile;
+	private final ApplianceLifecycle lifecycle;
 	
-	public NonMgmtPostStartup(ConfigService configService, String warFile) {
-		this.configService = configService;
-		this.warFile = warFile;
-		logger.debug("NonMgmtPostStartup for " + warFile);
+	public NonMgmtPostStartup(ApplianceLifecycle lifecycle) {
+		this.lifecycle = lifecycle;
 	}
 	
 	@Override
 	public void run() {
-		ApplianceInfo myApplianceInfo = configService.getMyApplianceInfo();
-		logger.info("Starting NonMgmtPostStartup for " + this.warFile + " on appliance " + myApplianceInfo.getIdentity());
-		if(configService.isStartupComplete()) {
+		ApplianceInfo myApplianceInfo = lifecycle.getMyApplianceInfo();
+		var warFile = lifecycle.getWarFile();
+		logger.info("Starting NonMgmtPostStartup for " + warFile + " on appliance " + myApplianceInfo.getIdentity());
+		if(lifecycle.isStartupComplete()) {
 			cancellingFuture.cancel(false);
-			logger.info("Startup complete for webappp " + this.warFile);
+			logger.info("Startup complete for webappp " + warFile);
 		} else {
 			String mgmtPingURL = myApplianceInfo.getMgmtURL() + "/webAppReady?webapp=" + warFile;
 			logger.info("Pinging the management webapp using " + mgmtPingURL);

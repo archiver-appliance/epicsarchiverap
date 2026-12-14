@@ -4,6 +4,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.epics.archiverappliance.common.TimeUtils;
 import org.epics.archiverappliance.config.ApplianceInfo;
+import org.epics.archiverappliance.config.ApplianceLifecycle.WAR_FILE;
 import org.epics.archiverappliance.config.ConfigService;
 import org.epics.archiverappliance.config.MetaInfo;
 import org.epics.archiverappliance.config.PVNames;
@@ -60,7 +61,7 @@ public class ArchivePVState {
     public ArchivePVState(String pvName, ConfigService configService) {
         this.pvName = pvName;
         this.configService = configService;
-        this.myIdentity = this.configService.getMyApplianceInfo().getIdentity();
+        this.myIdentity = this.configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity();
         try {
             this.fieldsArchivedAsPartOfStream = configService.getFieldsArchivedAsPartOfStream();
         } catch (IOException ex) {
@@ -75,7 +76,7 @@ public class ArchivePVState {
             switch (currentState) {
                 case START: {
                     PubSubEvent pubSubEvent = new PubSubEvent(
-                            "ComputeMetaInfo", myIdentity + "_" + ConfigService.WAR_FILE.ENGINE, pvName);
+                            "ComputeMetaInfo", myIdentity + "_" + WAR_FILE.ENGINE, pvName);
                     UserSpecifiedSamplingParams userSpec = configService.getUserSpecifiedSamplingParams(pvName);
                     if (userSpec == null) {
                         logger.error("Unable to find user sepcification of archival parameters for pv " + pvName);
@@ -86,7 +87,7 @@ public class ArchivePVState {
                     JSONEncoder<UserSpecifiedSamplingParams> encoder =
                             JSONEncoder.getEncoder(UserSpecifiedSamplingParams.class);
                     pubSubEvent.setEventData(encoder.encode(userSpec).toJSONString());
-                    configService.getEventBus().post(pubSubEvent);
+                    configService.getApplianceLifecycle().getEventBus().post(pubSubEvent);
                     currentState = ArchivePVStateMachine.METAINFO_REQUESTED;
                     return;
                 }
@@ -212,7 +213,7 @@ public class ArchivePVState {
 
                     if (userSpec.isSkipCapacityPlanning()) {
                         logger.info("Skipping capacity planning for pv " + pvName + ". Assigning to myself.");
-                        applianceInfoForPV = configService.getMyApplianceInfo();
+                        applianceInfoForPV = configService.getApplianceLifecycle().getMyApplianceInfo();
                     } else if (thePolicy.getAppliance() != null) {
                         // Hopefully the poicy is configured correctly and we get a valid appliance
                         applianceInfoForPV = configService.getAppliance(thePolicy.getAppliance());
@@ -353,8 +354,8 @@ public class ArchivePVState {
 
         logger.debug("Setting up archiving of pv " + pvName);
         PubSubEvent pubSubEvent = new PubSubEvent(
-                "StartArchivingPV", applianceInfoForPV.getIdentity() + "_" + ConfigService.WAR_FILE.ENGINE, pvName);
-        configService.getEventBus().post(pubSubEvent);
+                "StartArchivingPV", applianceInfoForPV.getIdentity() + "_" + WAR_FILE.ENGINE, pvName);
+        configService.getApplianceLifecycle().getEventBus().post(pubSubEvent);
     }
 
     public Instant getStartOfWorkflow() {

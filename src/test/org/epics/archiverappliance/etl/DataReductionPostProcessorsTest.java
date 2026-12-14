@@ -94,7 +94,7 @@ public class DataReductionPostProcessorsTest {
 
     @AfterAll
     public static void afterAll() {
-        configService.shutdownNow();
+        configService.getApplianceLifecycle().shutdownNow();
     }
 
     private void cleanDataFolders(String shortTermFolderName, String mediumTermFolderName, String longTermFolderName)
@@ -167,7 +167,7 @@ public class DataReductionPostProcessorsTest {
             typeInfo.setDataStores(dataStores);
             typeInfo.setPaused(true);
             configService.updateTypeInfoForPV(rawPVName, typeInfo);
-            configService.registerPVToAppliance(rawPVName, configService.getMyApplianceInfo());
+            configService.registerPVToAppliance(rawPVName, configService.getApplianceLifecycle().getMyApplianceInfo());
         }
         {
             PVTypeInfo typeInfo = new PVTypeInfo(reducedPVName, ArchDBRTypes.DBR_SCALAR_DOUBLE, true, 1);
@@ -177,7 +177,7 @@ public class DataReductionPostProcessorsTest {
             typeInfo.setDataStores(dataStores);
             typeInfo.setPaused(true);
             configService.updateTypeInfoForPV(reducedPVName, typeInfo);
-            configService.registerPVToAppliance(reducedPVName, configService.getMyApplianceInfo());
+            configService.registerPVToAppliance(reducedPVName, configService.getApplianceLifecycle().getMyApplianceInfo());
         }
         // Control ETL manually
         configService.getETLLookup().manualControlForUnitTests();

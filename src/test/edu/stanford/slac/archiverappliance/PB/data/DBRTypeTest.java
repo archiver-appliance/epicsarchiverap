@@ -71,7 +71,7 @@ public class DBRTypeTest {
     @AfterAll
     public static void tearDownAll() {
 
-        configService.shutdownNow();
+        configService.getApplianceLifecycle().shutdownNow();
     }
 
     static Stream<Arguments> provideDBRTypePlainStoragePlugin() {

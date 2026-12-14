@@ -94,7 +94,7 @@ public class ApplianceMetricsDetails implements BPLAction {
             ApplianceAggregateInfo applianceAggregateDifferenceFromLastFetch = null;
             if (cpStaticData != null) {
                 CapacityPlanningData capacityPlanningMetrics =
-                        cpStaticData.cpApplianceMetrics.get(configService.getMyApplianceInfo());
+                        cpStaticData.cpApplianceMetrics.get(configService.getApplianceLifecycle().getMyApplianceInfo());
 
                 applianceAggregateDifferenceFromLastFetch =
                         capacityPlanningMetrics.getApplianceAggregateDifferenceFromLastFetch(configService);

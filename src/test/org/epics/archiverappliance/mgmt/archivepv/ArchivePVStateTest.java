@@ -31,7 +31,7 @@ public class ArchivePVStateTest {
     @AfterEach
     public void tearDown() {
         if (configService != null) {
-            configService.shutdownNow();
+            configService.getApplianceLifecycle().shutdownNow();
         }
     }
 

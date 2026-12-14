@@ -86,7 +86,7 @@ public class AddAliasAction implements BPLAction {
         }
 
         ApplianceInfo infoForPV = configService.getApplianceForPV(pvName);
-        if (useThisAppliance || (infoForPV != null && infoForPV.equals(configService.getMyApplianceInfo()))) {
+        if (useThisAppliance || (infoForPV != null && infoForPV.equals(configService.getApplianceLifecycle().getMyApplianceInfo()))) {
             configService.addAlias(aliasName, pvName);
             HashMap<String, Object> infoValues = new HashMap<String, Object>();
             infoValues.put("status", "ok");

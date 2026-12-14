@@ -80,7 +80,7 @@ public class OptimizeTest {
         if (xltsFolder.exists()) {
             FileUtils.deleteDirectory(xltsFolder);
         }
-        configService.shutdownNow();
+        configService.getApplianceLifecycle().shutdownNow();
     }
 
     @ParameterizedTest
@@ -97,7 +97,7 @@ public class OptimizeTest {
         };
         typeInfo.setDataStores(dataStores);
         configService.updateTypeInfoForPV(pvName, typeInfo);
-        configService.registerPVToAppliance(pvName, configService.getMyApplianceInfo());
+        configService.registerPVToAppliance(pvName, configService.getApplianceLifecycle().getMyApplianceInfo());
         configService.getETLLookup().manualControlForUnitTests();
 
         // Generate data in the LTS

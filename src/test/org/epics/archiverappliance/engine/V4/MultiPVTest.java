@@ -156,7 +156,7 @@ public class MultiPVTest {
             Assertions.assertEquals(generatedServerPV.expectedData(), actualValues);
         });
         // Teardown
-        configService.shutdownNow();
+        configService.getApplianceLifecycle().shutdownNow();
         server.close();
     }
 

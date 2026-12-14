@@ -62,7 +62,7 @@ public class PerfTest {
 
     @AfterAll
     public static void tearDown() throws Exception {
-        configService.shutdownNow();
+        configService.getApplianceLifecycle().shutdownNow();
         FileUtils.cleanDirectory(new File(rootFolderStr));
         FileUtils.deleteDirectory(new File(rootFolderStr));
     }

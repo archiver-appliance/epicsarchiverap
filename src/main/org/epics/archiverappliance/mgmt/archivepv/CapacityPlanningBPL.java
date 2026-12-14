@@ -342,7 +342,7 @@ public class CapacityPlanningBPL {
             if (isDebug) logger.error("availableAppliancesNum=" + availableAppliancesNum);
             if (availableAppliancesNum == 0) {
                 configlogger.error("there is no appliance available and use the local appliance as the default");
-                return configService.getMyApplianceInfo();
+                return configService.getApplianceLifecycle().getMyApplianceInfo();
             }
             averagePercentageWriter = averagePercentageWriter / availableAppliancesNum;
             allNormalizationFactor.add(new NormalizationFactor("writer", averagePercentageWriter));
@@ -368,7 +368,7 @@ public class CapacityPlanningBPL {
                 configlogger.error("there are some error in computing the max (percentage)");
                 configlogger.error(
                         "there is one error during capacity planning computing and use the local appliance as the default");
-                return configService.getMyApplianceInfo();
+                return configService.getApplianceLifecycle().getMyApplianceInfo();
             }
             logger.debug("the max (percentage) is :" + resultFactor.getIdentify() + ",value:"
                     + resultFactor.getPercentage());
@@ -418,13 +418,13 @@ public class CapacityPlanningBPL {
             if (minResultApplianceInfo == null) {
                 logger.error(
                         "there is one error during capacity planning computing and use the local appliance as the default");
-                return configService.getMyApplianceInfo();
+                return configService.getApplianceLifecycle().getMyApplianceInfo();
             }
             return minResultApplianceInfo;
 
         } catch (Exception e) {
             logger.error("Exception during capacity planning, returning this appliance", e);
-            return configService.getMyApplianceInfo();
+            return configService.getApplianceLifecycle().getMyApplianceInfo();
         }
     }
 }

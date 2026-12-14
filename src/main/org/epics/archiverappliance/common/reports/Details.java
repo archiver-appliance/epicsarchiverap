@@ -1,5 +1,6 @@
 package org.epics.archiverappliance.common.reports;
 
+import org.epics.archiverappliance.config.ApplianceLifecycle.WAR_FILE;
 import org.epics.archiverappliance.config.ConfigService;
 
 import java.util.LinkedHashMap;
@@ -16,7 +17,7 @@ public interface Details {
         return obj;
     }
 
-    ConfigService.WAR_FILE source();
+    WAR_FILE source();
 
     default Map<String, String> metricDetail(String name, String value) {
         return metricDetail(source().toString(), name, value);
