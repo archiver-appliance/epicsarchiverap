@@ -5,13 +5,11 @@ on:
     tags:
       - "**"
 
-permissions:
-  contents: write
-  packages: write
+permissions: {}
 
 jobs:
   build:
-    uses: ./.github/workflows/build.yml
+    uses: ./.github/workflows/_build.yml
     with:
       task: buildRelease
       site-ids: '["default"]'
@@ -19,7 +17,7 @@ jobs:
       contents: read
 
   publish-image:
-    uses: ./.github/workflows/publish-image.yml
+    uses: ./.github/workflows/_publish-image.yml
     with:
       weekly: false
     permissions:
@@ -34,11 +32,11 @@ jobs:
       contents: write
     steps:
       - name: Download the built artifact
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: default-package
       - name: Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           files: "*.tar.gz"
           prerelease: true

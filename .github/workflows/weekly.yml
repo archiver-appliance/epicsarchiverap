@@ -4,22 +4,19 @@ on:
   schedule:
     - cron: "0 2 * * 0" # 2 AM UTC every Sunday
 
-permissions:
-  contents: write
-  packages: write
+permissions: {}
 
 jobs:
   verify:
     name: Verify
-    uses: ./.github/workflows/verify.yml
+    uses: ./.github/workflows/_verify.yml
     permissions:
       contents: read
-      checks: write
 
   build:
     name: Build artifacts
     needs: [verify]
-    uses: ./.github/workflows/build.yml
+    uses: ./.github/workflows/_build.yml
     with:
       task: buildRelease
       site-ids: '["default"]'
@@ -29,7 +26,7 @@ jobs:
   publish-image:
     name: Publish images
     needs: [verify]
-    uses: ./.github/workflows/publish-image.yml
+    uses: ./.github/workflows/_publish-image.yml
     with:
       weekly: true
     permissions:
@@ -47,11 +44,11 @@ jobs:
         id: date
         run: echo "date=$(date +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
       - name: Download the built artifact
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: default-package
       - name: Update nightly release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           name: weekly-${{ steps.date.outputs.date }}
           tag_name: weekly-${{ steps.date.outputs.date }}
