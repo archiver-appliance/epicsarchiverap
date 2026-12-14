@@ -31,10 +31,12 @@ jobs:
         with:
           submodules: true
           fetch-depth: 0
+          persist-credentials: false
       - uses: ./.github/actions/setup-java-gradle
       - name: Build with Gradle
-        run: ./gradlew ${{ inputs.task }}
+        run: ./gradlew "$GRADLE_TASK"
         env:
+          GRADLE_TASK: ${{ inputs.task }}
           ARCHAPPL_SITEID: ${{ matrix.siteid }}
       - name: Upload package
         if: always()

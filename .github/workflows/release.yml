@@ -5,9 +5,7 @@ on:
     tags:
       - "**"
 
-permissions:
-  contents: write
-  packages: write
+permissions: {}
 
 jobs:
   build:

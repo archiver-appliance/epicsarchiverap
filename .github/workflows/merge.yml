@@ -6,15 +6,10 @@ on:
 
 permissions:
   contents: read
-  checks: write
-  packages: write
 
 jobs:
   verify:
     uses: ./.github/workflows/_verify.yml
-    permissions:
-      contents: read
-      checks: write
 
   build:
     name: Build artifacts
