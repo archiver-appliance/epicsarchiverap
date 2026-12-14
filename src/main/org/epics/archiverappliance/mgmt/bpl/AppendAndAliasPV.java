@@ -166,7 +166,10 @@ public class AppendAndAliasPV implements BPLAction {
 
         if (!newerApplianceInfo
                 .getIdentity()
-                .equals(configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity())) {
+                .equals(configService
+                        .getApplianceLifecycle()
+                        .getMyApplianceInfo()
+                        .getIdentity())) {
             String redirectURL = newerApplianceInfo.getMgmtURL()
                     + "/appendAndAliasPV?olderpv="
                     + URLEncoder.encode(olderPVName, "UTF-8")
@@ -230,9 +233,11 @@ public class AppendAndAliasPV implements BPLAction {
         destTypeInfo.setCreationTime(newerTypeInfo.getCreationTime());
         destTypeInfo.setModificationTime(TimeUtils.now());
         try {
-            destTypeInfo.setApplianceIdentity(configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity());
+            destTypeInfo.setApplianceIdentity(
+                    configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity());
             configService.updateTypeInfoForPV(destPVName, destTypeInfo);
-            configService.registerPVToAppliance(destPVName, configService.getApplianceLifecycle().getMyApplianceInfo());
+            configService.registerPVToAppliance(
+                    destPVName, configService.getApplianceLifecycle().getMyApplianceInfo());
         } catch (AlreadyRegisteredException ex) {
             try (PrintWriter out = resp.getWriter()) {
                 String errorMsg = "Temporary PV name is already registered " + destPVName + ". Giving up on appending "
@@ -478,8 +483,9 @@ public class AppendAndAliasPV implements BPLAction {
 
     private void cleanupTemporaryPV(ConfigService configService, String destPVName) {
         try {
-            String deleteURL = configService.getApplianceLifecycle().getMyApplianceInfo().getMgmtURL() + "/deletePV?pv="
-                    + URLEncoder.encode(destPVName, "UTF-8") + "&deleteData=true";
+            String deleteURL =
+                    configService.getApplianceLifecycle().getMyApplianceInfo().getMgmtURL() + "/deletePV?pv="
+                            + URLEncoder.encode(destPVName, "UTF-8") + "&deleteData=true";
             logger.info("Deleting temporary PV from system using " + deleteURL);
             GetUrlContent.getURLContentAsJSONObject(deleteURL);
         } catch (Throwable t) {

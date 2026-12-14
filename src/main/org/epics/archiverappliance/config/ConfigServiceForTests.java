@@ -392,8 +392,8 @@ public class ConfigServiceForTests extends DefaultConfigService {
     @Override
     public <T> Map<String, T> executeClusterWide(EAABulkOperation<T> theOperation) {
         if (this.webInfClassesFolder != null) {
-            logger.info("Simulating cluster-wide operation for appliance " + lifecycle.getMyApplianceInfo().getIdentity()
-                    + " as the web inf folder is set");
+            logger.info("Simulating cluster-wide operation for appliance "
+                    + lifecycle.getMyApplianceInfo().getIdentity() + " as the web inf folder is set");
             T ret = theOperation.call(this);
             return Map.of(lifecycle.getMyApplianceInfo().getIdentity(), ret);
         } else {

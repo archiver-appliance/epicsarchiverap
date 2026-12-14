@@ -106,7 +106,8 @@ final class DefaultApplianceLifecycle implements ApplianceLifecycle {
 
     @Override
     public void postStartup() throws ConfigException {
-        if (!startupState.compareAndSet(STARTUP_SEQUENCE.READY_TO_JOIN_APPLIANCE, STARTUP_SEQUENCE.POST_STARTUP_RUNNING)) {
+        if (!startupState.compareAndSet(
+                STARTUP_SEQUENCE.READY_TO_JOIN_APPLIANCE, STARTUP_SEQUENCE.POST_STARTUP_RUNNING)) {
             logger.info("Webapp {} is not in the correct state for postStartup: {}", warFile, startupState.get());
             return;
         }

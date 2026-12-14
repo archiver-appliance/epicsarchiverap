@@ -36,7 +36,10 @@ public class GetPausedPVsForThisAppliance implements BPLAction {
         } catch (Exception ex) {
             logger.error(
                     "Exception getting paused pvs for appliance "
-                            + configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity(),
+                            + configService
+                                    .getApplianceLifecycle()
+                                    .getMyApplianceInfo()
+                                    .getIdentity(),
                     ex);
             resp.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
         }

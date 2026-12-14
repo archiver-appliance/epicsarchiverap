@@ -104,7 +104,8 @@ public class HoldAndGatherTest {
         String[] dataStores = new String[] {etlSrc.getURLRepresentation(), etlDest.getURLRepresentation()};
         typeInfo.setDataStores(dataStores);
         configService.updateTypeInfoForPV(pvName, typeInfo);
-        configService.registerPVToAppliance(pvName, configService.getApplianceLifecycle().getMyApplianceInfo());
+        configService.registerPVToAppliance(
+                pvName, configService.getApplianceLifecycle().getMyApplianceInfo());
         try {
             Thread.sleep(10000);
         } catch (Exception ex) {

@@ -39,7 +39,8 @@ public class WebappReady implements BPLAction {
             return;
         }
         if (configService.getApplianceLifecycle().isStartupComplete()) {
-            ApplianceInfo myApplianceInfo = configService.getApplianceLifecycle().getMyApplianceInfo();
+            ApplianceInfo myApplianceInfo =
+                    configService.getApplianceLifecycle().getMyApplianceInfo();
             switch (warFile) {
                 case RETRIEVAL: {
                     String url = myApplianceInfo.getRetrievalURL() + "/postStartup";

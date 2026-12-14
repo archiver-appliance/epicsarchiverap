@@ -69,7 +69,11 @@ public class ChangeTypeForPV implements BPLAction {
             return;
         }
 
-        if (!info.getIdentity().equals(configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity())) {
+        if (!info.getIdentity()
+                .equals(configService
+                        .getApplianceLifecycle()
+                        .getMyApplianceInfo()
+                        .getIdentity())) {
             // We should proxy this call to the actual appliance hosting the PV.
             String redirectURL = info.getMgmtURL() + "/changeTypeForPV?pv=" + URLEncoder.encode(pvName, "UTF-8")
                     + "&newtype=" + URLEncoder.encode(newTypeStr, "UTF-8");

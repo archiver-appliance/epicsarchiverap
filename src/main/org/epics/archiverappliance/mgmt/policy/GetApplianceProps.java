@@ -37,7 +37,10 @@ public class GetApplianceProps implements BPLAction {
         } catch (Exception ex) {
             logger.error(
                     "Exception getting list of appliance properties "
-                            + configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity(),
+                            + configService
+                                    .getApplianceLifecycle()
+                                    .getMyApplianceInfo()
+                                    .getIdentity(),
                     ex);
             resp.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
         }

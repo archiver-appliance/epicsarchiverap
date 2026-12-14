@@ -136,7 +136,8 @@ public class ETLTimeTest {
                     new String[] {stsStoragePlugin.getURLRepresentation(), mtsStoragePlugin.getURLRepresentation()};
             typeInfo.setDataStores(dataStores);
             configService.updateTypeInfoForPV(pvName, typeInfo);
-            configService.registerPVToAppliance(pvName, configService.getApplianceLifecycle().getMyApplianceInfo());
+            configService.registerPVToAppliance(
+                    pvName, configService.getApplianceLifecycle().getMyApplianceInfo());
             pvs.add(pvName);
         }
         configService.getETLLookup().manualControlForUnitTests();

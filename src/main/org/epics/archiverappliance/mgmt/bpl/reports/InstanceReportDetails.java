@@ -46,16 +46,12 @@ public class InstanceReportDetails implements BPLAction {
 
         getInstanceDetails(info.getEtlURL(), applianceDetailsURLSnippet, WAR_FILE.ENGINE, result);
 
-        getInstanceDetails(
-                info.getRetrievalURL(), applianceDetailsURLSnippet, WAR_FILE.RETRIEVAL, result);
+        getInstanceDetails(info.getRetrievalURL(), applianceDetailsURLSnippet, WAR_FILE.RETRIEVAL, result);
         return result;
     }
 
     private static void getInstanceDetails(
-            String info,
-            String applianceDetailsURLSnippet,
-            WAR_FILE warFile,
-            LinkedList<Map<String, String>> result) {
+            String info, String applianceDetailsURLSnippet, WAR_FILE warFile, LinkedList<Map<String, String>> result) {
         JSONArray engineStatusVars = GetUrlContent.getURLContentAsJSONArray(info + applianceDetailsURLSnippet);
         if (engineStatusVars == null) {
             logger.warn("No status vars from " + warFile.name() + " using URL " + info + applianceDetailsURLSnippet);

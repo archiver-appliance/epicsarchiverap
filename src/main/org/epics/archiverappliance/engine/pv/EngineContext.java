@@ -14,17 +14,17 @@ import org.apache.logging.log4j.Logger;
 import org.epics.archiverappliance.StoragePlugin;
 import org.epics.archiverappliance.common.TimeUtils;
 import org.epics.archiverappliance.config.ApplianceInfo;
-import org.epics.archiverappliance.config.ApplianceLifecycle.WAR_FILE;
 import org.epics.archiverappliance.config.ApplianceLifecycle;
+import org.epics.archiverappliance.config.ApplianceLifecycle.WAR_FILE;
 import org.epics.archiverappliance.config.ArchDBRTypes;
+import org.epics.archiverappliance.config.ConfigService;
 import org.epics.archiverappliance.config.ConfigService.CachedPVCounts;
 import org.epics.archiverappliance.config.ConfigService.EAABulkOperation;
-import org.epics.archiverappliance.config.ConfigService;
 import org.epics.archiverappliance.config.MetaInfo;
 import org.epics.archiverappliance.config.PVNames;
 import org.epics.archiverappliance.config.PVTypeInfo;
-import org.epics.archiverappliance.config.PVTypeInfoEvent.ChangeType;
 import org.epics.archiverappliance.config.PVTypeInfoEvent;
+import org.epics.archiverappliance.config.PVTypeInfoEvent.ChangeType;
 import org.epics.archiverappliance.config.StoragePluginURLParser;
 import org.epics.archiverappliance.config.UserSpecifiedSamplingParams;
 import org.epics.archiverappliance.config.exception.ConfigException;
@@ -485,9 +485,7 @@ public class EngineContext {
                                 userSpec.isUsePVAccess(),
                                 new ArchivePVMetaCompletedListener(pvName, lifecycle, myIdentity));
                         PubSubEvent confirmationEvent = new PubSubEvent(
-                                "MetaInfoRequested",
-                                pubSubEvent.getSource() + "_" + WAR_FILE.MGMT,
-                                pvName);
+                                "MetaInfoRequested", pubSubEvent.getSource() + "_" + WAR_FILE.MGMT, pvName);
                         lifecycle.getEventBus().post(confirmationEvent);
                     } catch (Exception ex) {
                         logger.error("Exception requesting metainfo for pv " + pvName, ex);
@@ -498,9 +496,7 @@ public class EngineContext {
                     try {
                         this.startArchivingPV(pvName);
                         PubSubEvent confirmationEvent = new PubSubEvent(
-                                "StartedArchivingPV",
-                                pubSubEvent.getSource() + "_" + WAR_FILE.MGMT,
-                                pvName);
+                                "StartedArchivingPV", pubSubEvent.getSource() + "_" + WAR_FILE.MGMT, pvName);
                         lifecycle.getEventBus().post(confirmationEvent);
                     } catch (Exception ex) {
                         logger.error("Exception beginnning archiving pv " + pvName, ex);
@@ -960,7 +956,12 @@ public class EngineContext {
     public int getPausedPVCount() {
         Map<String, CachedPVCounts> pvCountsByAppliance = configService.executeClusterWide(new PVCounts());
         return pvCountsByAppliance
-                .getOrDefault(configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity(), new CachedPVCounts(0, 0))
+                .getOrDefault(
+                        configService
+                                .getApplianceLifecycle()
+                                .getMyApplianceInfo()
+                                .getIdentity(),
+                        new CachedPVCounts(0, 0))
                 .pausedPVCount();
     }
 

@@ -167,7 +167,8 @@ public class DataReductionPostProcessorsTest {
             typeInfo.setDataStores(dataStores);
             typeInfo.setPaused(true);
             configService.updateTypeInfoForPV(rawPVName, typeInfo);
-            configService.registerPVToAppliance(rawPVName, configService.getApplianceLifecycle().getMyApplianceInfo());
+            configService.registerPVToAppliance(
+                    rawPVName, configService.getApplianceLifecycle().getMyApplianceInfo());
         }
         {
             PVTypeInfo typeInfo = new PVTypeInfo(reducedPVName, ArchDBRTypes.DBR_SCALAR_DOUBLE, true, 1);
@@ -177,7 +178,8 @@ public class DataReductionPostProcessorsTest {
             typeInfo.setDataStores(dataStores);
             typeInfo.setPaused(true);
             configService.updateTypeInfoForPV(reducedPVName, typeInfo);
-            configService.registerPVToAppliance(reducedPVName, configService.getApplianceLifecycle().getMyApplianceInfo());
+            configService.registerPVToAppliance(
+                    reducedPVName, configService.getApplianceLifecycle().getMyApplianceInfo());
         }
         // Control ETL manually
         configService.getETLLookup().manualControlForUnitTests();

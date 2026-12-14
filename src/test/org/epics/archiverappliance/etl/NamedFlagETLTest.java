@@ -248,7 +248,8 @@ public class NamedFlagETLTest {
         String[] dataStores = new String[] {etlSrc.getURLRepresentation(), etlDest.getURLRepresentation()};
         typeInfo.setDataStores(dataStores);
         configService.updateTypeInfoForPV(pvName, typeInfo);
-        configService.registerPVToAppliance(pvName, configService.getApplianceLifecycle().getMyApplianceInfo());
+        configService.registerPVToAppliance(
+                pvName, configService.getApplianceLifecycle().getMyApplianceInfo());
         configService.getETLLookup().manualControlForUnitTests();
 
         Instant timeETLruns = TimeUtils.plusDays(TimeUtils.now(), 365 * 10);

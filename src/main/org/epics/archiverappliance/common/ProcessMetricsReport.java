@@ -32,10 +32,11 @@ public class ProcessMetricsReport implements BPLAction {
         // just yet.
         DefaultConfigService defaultConfigService = (DefaultConfigService) configService;
         ProcessMetrics processMetrics = defaultConfigService.getProcessMetrics();
-        HashMap<String, Object> myProcessMetricsJSON =
-                processMetrics.getProcessMetricsJSON(configService.getApplianceLifecycle().getWarFile().name() + "_");
+        HashMap<String, Object> myProcessMetricsJSON = processMetrics.getProcessMetricsJSON(
+                configService.getApplianceLifecycle().getWarFile().name() + "_");
         if (configService.getApplianceLifecycle().getWarFile() == WAR_FILE.MGMT) {
-            ApplianceInfo myApplianceInfo = configService.getApplianceLifecycle().getMyApplianceInfo();
+            ApplianceInfo myApplianceInfo =
+                    configService.getApplianceLifecycle().getMyApplianceInfo();
             // In this case we have combine the results from the various wars
             logger.debug("Asking for process metrics from engine using " + myApplianceInfo.getEngineURL()
                     + "/getProcessMetrics");

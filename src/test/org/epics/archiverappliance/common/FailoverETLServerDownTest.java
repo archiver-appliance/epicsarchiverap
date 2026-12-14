@@ -113,7 +113,8 @@ class FailoverETLServerDownTest {
 
         destPVTypeInfo.setPaused(false);
         destPVTypeInfo.setPvName(pvName);
-        destPVTypeInfo.setApplianceIdentity(configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity());
+        destPVTypeInfo.setApplianceIdentity(
+                configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity());
         destPVTypeInfo.setChunkKey(configService.getPVNameToKeyConverter().convertPVNameToKey(pvName));
         destPVTypeInfo.setCreationTime(TimeUtils.convertFromISO8601String("2020-11-11T14:49:58.523Z"));
         destPVTypeInfo.setModificationTime(TimeUtils.now());
@@ -123,7 +124,8 @@ class FailoverETLServerDownTest {
                 + URLEncoder.encode(destPVTypeInfo.getDataStores()[1], StandardCharsets.UTF_8)
                 + "&other=" + URLEncoder.encode(otherURL, StandardCharsets.UTF_8);
         configService.updateTypeInfoForPV(pvName, destPVTypeInfo);
-        configService.registerPVToAppliance(pvName, configService.getApplianceLifecycle().getMyApplianceInfo());
+        configService.registerPVToAppliance(
+                pvName, configService.getApplianceLifecycle().getMyApplianceInfo());
         configService.getETLLookup().manualControlForUnitTests();
     }
 

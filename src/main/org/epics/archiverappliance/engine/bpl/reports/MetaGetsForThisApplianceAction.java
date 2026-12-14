@@ -35,8 +35,10 @@ public class MetaGetsForThisApplianceAction implements BPLAction {
         resp.setContentType(MimeTypeConstants.APPLICATION_JSON);
         try (PrintWriter out = resp.getWriter()) {
             JSONValue.writeJSONString(
-                    MetaGet.getPendingMetaDetails(
-                            configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity()),
+                    MetaGet.getPendingMetaDetails(configService
+                            .getApplianceLifecycle()
+                            .getMyApplianceInfo()
+                            .getIdentity()),
                     out);
         }
     }

@@ -96,7 +96,11 @@ public class RenamePVAction implements BPLAction {
             return;
         }
 
-        if (!info.getIdentity().equals(configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity())) {
+        if (!info.getIdentity()
+                .equals(configService
+                        .getApplianceLifecycle()
+                        .getMyApplianceInfo()
+                        .getIdentity())) {
             String redirectURL = info.getMgmtURL() + "/renamePV?pv=" + URLEncoder.encode(currentPVName, "UTF-8")
                     + "&newname=" + URLEncoder.encode(newPVName, "UTF-8");
             logger.info("Redirecting rename request for PV to " + info.getIdentity() + " using URL " + redirectURL);

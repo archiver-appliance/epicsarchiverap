@@ -31,7 +31,8 @@ public class ProcessMetricsChartData implements BPLAction {
             resp.sendError(HttpServletResponse.SC_NOT_FOUND);
             return;
         }
-        if (!identity.equals(configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity())) {
+        if (!identity.equals(
+                configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity())) {
             String url = configService.getAppliance(identity).getMgmtURL() + "/" + req.getPathInfo() + "?appliance="
                     + URLEncoder.encode(identity, "UTF-8");
             logger.debug("Proxying " + url);
@@ -46,8 +47,8 @@ public class ProcessMetricsChartData implements BPLAction {
         DefaultConfigService defaultConfigService = (DefaultConfigService) configService;
         ProcessMetrics processMetrics = defaultConfigService.getProcessMetrics();
         assert (configService.getApplianceLifecycle().getWarFile() == WAR_FILE.MGMT);
-        HashMap<String, Object> myProcessMetricsJSON =
-                processMetrics.getProcessMetricsJSON(configService.getApplianceLifecycle().getWarFile().name() + "_");
+        HashMap<String, Object> myProcessMetricsJSON = processMetrics.getProcessMetricsJSON(
+                configService.getApplianceLifecycle().getWarFile().name() + "_");
 
         ApplianceInfo myApplianceInfo = configService.getApplianceLifecycle().getMyApplianceInfo();
         // In this case we have combine the results from the various wars

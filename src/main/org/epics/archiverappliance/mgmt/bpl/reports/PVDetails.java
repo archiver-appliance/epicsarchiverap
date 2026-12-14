@@ -129,8 +129,7 @@ public class PVDetails implements BPLAction {
 
             getStatusFromOtherWar(info.getEngineURL(), pvDetailsURLSnippet, WAR_FILE.ENGINE, result);
 
-            getStatusFromOtherWar(
-                    info.getRetrievalURL(), pvDetailsURLSnippet, WAR_FILE.RETRIEVAL, result);
+            getStatusFromOtherWar(info.getRetrievalURL(), pvDetailsURLSnippet, WAR_FILE.RETRIEVAL, result);
 
             if (typeInfo.isPaused()) {
                 logger.debug("Skipping getting pv details from ETL for paused PV " + pvName);
@@ -178,10 +177,7 @@ public class PVDetails implements BPLAction {
     }
 
     private static void getStatusFromOtherWar(
-            String info,
-            String pvDetailsURLSnippet,
-            WAR_FILE war,
-            LinkedList<Map<String, String>> result) {
+            String info, String pvDetailsURLSnippet, WAR_FILE war, LinkedList<Map<String, String>> result) {
         JSONArray pvDetails = GetUrlContent.getURLContentAsJSONArray(info + pvDetailsURLSnippet);
         if (pvDetails == null) {
             logger.warn("No status vars from " + war + " using URL " + info + pvDetailsURLSnippet);

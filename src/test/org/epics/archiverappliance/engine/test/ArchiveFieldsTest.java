@@ -66,7 +66,8 @@ public class ArchiveFieldsTest {
             typeInfo.addArchiveField("HIHI");
             typeInfo.addArchiveField("LOLO");
             testConfigService.updateTypeInfoForPV(pvName, typeInfo);
-            testConfigService.registerPVToAppliance(pvName, testConfigService.getApplianceLifecycle().getMyApplianceInfo());
+            testConfigService.registerPVToAppliance(
+                    pvName, testConfigService.getApplianceLifecycle().getMyApplianceInfo());
 
             ArchiveEngine.archivePV(
                     pvName,
@@ -142,7 +143,8 @@ public class ArchiveFieldsTest {
             MemBufWriter myWriter = new MemBufWriter(pvName, ArchDBRTypes.DBR_SCALAR_DOUBLE);
             PVTypeInfo typeInfo = new PVTypeInfo(pvName, ArchDBRTypes.DBR_SCALAR_DOUBLE, true, 1);
             testConfigService.updateTypeInfoForPV(pvName, typeInfo);
-            testConfigService.registerPVToAppliance(pvName, testConfigService.getApplianceLifecycle().getMyApplianceInfo());
+            testConfigService.registerPVToAppliance(
+                    pvName, testConfigService.getApplianceLifecycle().getMyApplianceInfo());
 
             ArchiveEngine.archivePV(
                     pvName,

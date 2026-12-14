@@ -26,7 +26,8 @@ public class NeverConnectedPVsForThisAppliance implements BPLAction {
             throws IOException {
         logger.info("Getting the status of pvs that never connected since the start of this appliance");
         resp.setContentType(MimeTypeConstants.APPLICATION_JSON);
-        String myIdentity = configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity();
+        String myIdentity =
+                configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity();
         MgmtRuntimeState mgmtRunTimeState = configService.getMgmtRuntimeState();
         LinkedList<HashMap<String, String>> result = new LinkedList<HashMap<String, String>>();
         try (PrintWriter out = resp.getWriter()) {

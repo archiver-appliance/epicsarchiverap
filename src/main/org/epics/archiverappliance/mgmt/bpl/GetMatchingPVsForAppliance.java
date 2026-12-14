@@ -73,7 +73,10 @@ public class GetMatchingPVsForAppliance implements BPLAction {
         } catch (Exception ex) {
             logger.error(
                     "Exception getting all pvs on appliance "
-                            + configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity(),
+                            + configService
+                                    .getApplianceLifecycle()
+                                    .getMyApplianceInfo()
+                                    .getIdentity(),
                     ex);
             resp.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
         }

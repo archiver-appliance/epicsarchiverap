@@ -34,7 +34,8 @@ public class RecentlyChangedPVsforThisInstance implements BPLAction {
             limit = Integer.parseInt(limitStr);
         }
 
-        final String identity = configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity();
+        final String identity =
+                configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity();
         final class RecentlyChangedPVInfo implements JSONAware {
             String pvName;
             Instant modificationTimeStamp;

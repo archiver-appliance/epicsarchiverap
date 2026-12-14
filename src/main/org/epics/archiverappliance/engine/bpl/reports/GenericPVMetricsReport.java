@@ -61,7 +61,8 @@ public class GenericPVMetricsReport<T extends Number> implements BPLAction {
     }
 
     private List<Map<String, String>> applyMetric(ConfigService configService, String limitStr) {
-        this.applianceName = configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity();
+        this.applianceName =
+                configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity();
         HashMap<String, T> pvs2Rate = new HashMap<String, T>();
         EngineContext engineContext = configService.getEngineContext();
         for (ArchiveChannel channel : engineContext.getChannelList().values()) {

@@ -463,7 +463,10 @@ public class StaticContentServlet extends HttpServlet {
                             "client_retrieval_url_base",
                             "<script>\n"
                                     + "window.global_options.retrieval_url_base = '"
-                                    + configService.getApplianceLifecycle().getMyApplianceInfo().getDataRetrievalURL() + "';\n"
+                                    + configService
+                                            .getApplianceLifecycle()
+                                            .getMyApplianceInfo()
+                                            .getDataRetrievalURL() + "';\n"
                                     + "</script>");
                     ByteArrayInputStream replacedContent = SyncStaticContentHeadersFooters.templateReplaceChunksHTML(
                             is, templateReplacementsForViewer);

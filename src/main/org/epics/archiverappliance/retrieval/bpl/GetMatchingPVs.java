@@ -78,7 +78,10 @@ public class GetMatchingPVs implements BPLAction {
         } catch (Exception ex) {
             logger.error(
                     "Exception getting all pvs on appliance "
-                            + configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity(),
+                            + configService
+                                    .getApplianceLifecycle()
+                                    .getMyApplianceInfo()
+                                    .getIdentity(),
                     ex);
             resp.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
         }
@@ -137,7 +140,8 @@ public class GetMatchingPVs implements BPLAction {
         LinkedList<String> mgmtURLs = new LinkedList<String>();
         try {
             JSONArray appliancesInCluster = GetUrlContent.getURLContentAsJSONArray(
-                    configService.getApplianceLifecycle().getMyApplianceInfo().getMgmtURL() + "/getAppliancesInCluster");
+                    configService.getApplianceLifecycle().getMyApplianceInfo().getMgmtURL()
+                            + "/getAppliancesInCluster");
             for (Object object : appliancesInCluster) {
                 mgmtURLs.add((String) ((JSONObject) object).get("mgmtURL"));
             }

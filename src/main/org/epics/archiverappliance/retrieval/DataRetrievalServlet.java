@@ -35,8 +35,8 @@ import org.epics.archiverappliance.common.TimeSpan;
 import org.epics.archiverappliance.common.TimeUtils;
 import org.epics.archiverappliance.common.remotable.RemotableEventStreamDesc;
 import org.epics.archiverappliance.config.ApplianceInfo;
-import org.epics.archiverappliance.config.ApplianceLifecycle.STARTUP_SEQUENCE;
 import org.epics.archiverappliance.config.ApplianceLifecycle;
+import org.epics.archiverappliance.config.ApplianceLifecycle.STARTUP_SEQUENCE;
 import org.epics.archiverappliance.config.ArchDBRTypes;
 import org.epics.archiverappliance.config.ChannelArchiverDataServerPVInfo;
 import org.epics.archiverappliance.config.ConfigService;
@@ -657,8 +657,7 @@ public class DataRetrievalServlet extends HttpServlet {
                 if (templateTypeInfo != null) {
                     typeInfo = new PVTypeInfo(pvName, templateTypeInfo);
                     typeInfo.setPaused(true);
-                    typeInfo.setApplianceIdentity(
-                            lifecycle.getMyApplianceInfo().getIdentity());
+                    typeInfo.setApplianceIdentity(lifecycle.getMyApplianceInfo().getIdentity());
                     // Somehow tell the code downstream that this is a fake typeInfo.
                     typeInfo.setSamplingMethod(SamplingMethod.DONT_ARCHIVE);
                     logger.debug("Using a template PV for {}. Need to determine the actual DBR type.", pvName);

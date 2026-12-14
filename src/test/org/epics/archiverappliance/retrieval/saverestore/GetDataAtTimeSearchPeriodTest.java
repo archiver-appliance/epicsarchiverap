@@ -109,9 +109,11 @@ public class GetDataAtTimeSearchPeriodTest {
         try {
             PVTypeInfo typeInfo = new PVTypeInfo(pvName, dbrType, true, 1);
             typeInfo.setDataStores(new String[] {storageString});
-            typeInfo.setApplianceIdentity(configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity());
+            typeInfo.setApplianceIdentity(
+                    configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity());
             configService.updateTypeInfoForPV(pvName, typeInfo);
-            configService.registerPVToAppliance(pvName, configService.getApplianceLifecycle().getMyApplianceInfo());
+            configService.registerPVToAppliance(
+                    pvName, configService.getApplianceLifecycle().getMyApplianceInfo());
         } catch (AlreadyRegisteredException ex) {
             throw new IOException(ex);
         }

@@ -242,8 +242,10 @@ public class PvaGetPVData implements PvaAction {
                 if (templateTypeInfo != null) {
                     typeInfo = new PVTypeInfo(pvName, templateTypeInfo);
                     typeInfo.setPaused(true);
-                    typeInfo.setApplianceIdentity(
-                            configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity());
+                    typeInfo.setApplianceIdentity(configService
+                            .getApplianceLifecycle()
+                            .getMyApplianceInfo()
+                            .getIdentity());
                     // Somehow tell the code downstream that this is a fake typeInfo.
                     typeInfo.setSamplingMethod(SamplingMethod.DONT_ARCHIVE);
                     logger.debug("Using a template PV for " + pvName + " Need to determine the actual DBR type.");
@@ -643,8 +645,10 @@ public class PvaGetPVData implements PvaAction {
                         typeInfos.get(i).setPaused(true);
                         typeInfos
                                 .get(i)
-                                .setApplianceIdentity(
-                                        configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity());
+                                .setApplianceIdentity(configService
+                                        .getApplianceLifecycle()
+                                        .getMyApplianceInfo()
+                                        .getIdentity());
                         // Somehow tell the code downstream that this is a fake typeInfos.
                         typeInfos.get(i).setSamplingMethod(SamplingMethod.DONT_ARCHIVE);
                         logger.debug("Using a template PV for " + pvNames.get(i)
@@ -708,7 +712,9 @@ public class PvaGetPVData implements PvaAction {
         Map<String, ArrayList<PVInfoForClusterRetrieval>> applianceToPVs =
                 new HashMap<String, ArrayList<PVInfoForClusterRetrieval>>();
         for (int i = 0; i < pvNames.size(); i++) {
-            if (!applianceForPVs.get(i).equals(configService.getApplianceLifecycle().getMyApplianceInfo())) {
+            if (!applianceForPVs
+                    .get(i)
+                    .equals(configService.getApplianceLifecycle().getMyApplianceInfo())) {
 
                 ArrayList<PVInfoForClusterRetrieval> appliancePVs =
                         applianceToPVs.get(applianceForPVs.get(i).getMgmtURL());

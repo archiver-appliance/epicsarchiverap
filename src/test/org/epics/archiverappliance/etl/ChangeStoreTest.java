@@ -101,7 +101,8 @@ class ChangeStoreTest {
         String[] dataStores = new String[] {srcPlugin.getURLRepresentation()};
         typeInfo.setDataStores(dataStores);
         configService.updateTypeInfoForPV(pvName, typeInfo);
-        configService.registerPVToAppliance(pvName, configService.getApplianceLifecycle().getMyApplianceInfo());
+        configService.registerPVToAppliance(
+                pvName, configService.getApplianceLifecycle().getMyApplianceInfo());
         configService.getETLLookup().manualControlForUnitTests(); // Prevent regular ETL from running
 
         // 3. Generate sample data and write it only to the source store
@@ -198,7 +199,8 @@ class ChangeStoreTest {
         PVTypeInfo typeInfo = new PVTypeInfo(pvName, ArchDBRTypes.DBR_SCALAR_DOUBLE, true, 1);
         typeInfo.setDataStores(new String[] {srcPlugin.getURLRepresentation()});
         configService.updateTypeInfoForPV(pvName, typeInfo);
-        configService.registerPVToAppliance(pvName, configService.getApplianceLifecycle().getMyApplianceInfo());
+        configService.registerPVToAppliance(
+                pvName, configService.getApplianceLifecycle().getMyApplianceInfo());
         configService.getETLLookup().manualControlForUnitTests();
 
         SimulationEventStream simstream =

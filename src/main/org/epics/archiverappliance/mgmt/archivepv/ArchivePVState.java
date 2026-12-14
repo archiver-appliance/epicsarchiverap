@@ -61,7 +61,8 @@ public class ArchivePVState {
     public ArchivePVState(String pvName, ConfigService configService) {
         this.pvName = pvName;
         this.configService = configService;
-        this.myIdentity = this.configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity();
+        this.myIdentity =
+                this.configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity();
         try {
             this.fieldsArchivedAsPartOfStream = configService.getFieldsArchivedAsPartOfStream();
         } catch (IOException ex) {
@@ -75,8 +76,8 @@ public class ArchivePVState {
             logger.debug("Archive workflow for pv " + pvName + " in state " + currentState);
             switch (currentState) {
                 case START: {
-                    PubSubEvent pubSubEvent = new PubSubEvent(
-                            "ComputeMetaInfo", myIdentity + "_" + WAR_FILE.ENGINE, pvName);
+                    PubSubEvent pubSubEvent =
+                            new PubSubEvent("ComputeMetaInfo", myIdentity + "_" + WAR_FILE.ENGINE, pvName);
                     UserSpecifiedSamplingParams userSpec = configService.getUserSpecifiedSamplingParams(pvName);
                     if (userSpec == null) {
                         logger.error("Unable to find user sepcification of archival parameters for pv " + pvName);
@@ -213,7 +214,8 @@ public class ArchivePVState {
 
                     if (userSpec.isSkipCapacityPlanning()) {
                         logger.info("Skipping capacity planning for pv " + pvName + ". Assigning to myself.");
-                        applianceInfoForPV = configService.getApplianceLifecycle().getMyApplianceInfo();
+                        applianceInfoForPV =
+                                configService.getApplianceLifecycle().getMyApplianceInfo();
                     } else if (thePolicy.getAppliance() != null) {
                         // Hopefully the poicy is configured correctly and we get a valid appliance
                         applianceInfoForPV = configService.getAppliance(thePolicy.getAppliance());
@@ -353,8 +355,8 @@ public class ArchivePVState {
         }
 
         logger.debug("Setting up archiving of pv " + pvName);
-        PubSubEvent pubSubEvent = new PubSubEvent(
-                "StartArchivingPV", applianceInfoForPV.getIdentity() + "_" + WAR_FILE.ENGINE, pvName);
+        PubSubEvent pubSubEvent =
+                new PubSubEvent("StartArchivingPV", applianceInfoForPV.getIdentity() + "_" + WAR_FILE.ENGINE, pvName);
         configService.getApplianceLifecycle().getEventBus().post(pubSubEvent);
     }
 

@@ -114,7 +114,8 @@ public class GradualAccumulationETLTest {
         };
         typeInfo.setDataStores(dataStores);
         configService.updateTypeInfoForPV(pvName, typeInfo);
-        configService.registerPVToAppliance(pvName, configService.getApplianceLifecycle().getMyApplianceInfo());
+        configService.registerPVToAppliance(
+                pvName, configService.getApplianceLifecycle().getMyApplianceInfo());
         configService.getETLLookup().manualControlForUnitTests();
 
         while (secondsInTestingPeriod < granularity.getApproxSecondsPerChunk() * ratio) {

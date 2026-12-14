@@ -79,10 +79,12 @@ public class EngineShutDownTest {
                             >= 100);
 
             testConfigService.getApplianceLifecycle().shutdownNow();
-            Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> !testConfigService
-                    .getPVsForThisAppliance()
-                    .iterator()
-                    .hasNext());
+            Awaitility.await()
+                    .atMost(10, TimeUnit.SECONDS)
+                    .until(() -> !testConfigService
+                            .getPVsForThisAppliance()
+                            .iterator()
+                            .hasNext());
             int num = 0;
             for (String s : testConfigService.getPVsForThisAppliance()) {
                 num++;
