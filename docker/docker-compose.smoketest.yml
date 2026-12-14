@@ -1,7 +1,7 @@
 name: archappl-smoketest
 services:
   mariadb:
-    image: mariadb:11
+    image: mariadb:13
     environment:
       MYSQL_ROOT_PASSWORD: archappl
       MYSQL_DATABASE: archappl
