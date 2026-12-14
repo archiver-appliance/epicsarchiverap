@@ -5,7 +5,7 @@ WORKDIR /src
 COPY . .
 RUN gradle javadoc --no-daemon
 
-FROM python:3.12-slim AS docs-build
+FROM python:3.13-slim AS docs-build
 
 WORKDIR /docs
 COPY docs/ .
