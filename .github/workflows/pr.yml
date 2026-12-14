@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   verify:
-    uses: ./.github/workflows/verify.yml
+    uses: ./.github/workflows/_verify.yml
     permissions:
       contents: read
       checks: write
