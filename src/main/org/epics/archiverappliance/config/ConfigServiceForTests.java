@@ -26,7 +26,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
 import jakarta.servlet.ServletContext;
 
@@ -147,14 +146,6 @@ public class ConfigServiceForTests extends DefaultConfigService {
         return map;
     }
 
-    @Override
-    public void shutdownNow() {
-        super.shutdownNow();
-        // Release this instance's maps on the shared member so they don't accumulate over the suite.
-        perInstanceMaps.forEach(IMap::destroy);
-        perInstanceMaps.clear();
-    }
-
     /**
      * Special Constructor for Integration tests Do not use in unit tests.
      *
@@ -191,9 +182,15 @@ public class ConfigServiceForTests extends DefaultConfigService {
 
         appliances = new HashMap<String, ApplianceInfo>();
 
-        myApplianceInfo = new ApplianceInfo(
+        ApplianceInfo localAppliance = new ApplianceInfo(
                 TESTAPPLIANCE0, MGMT_URL, ENGINE_URL, RETRIEVAL_URL, ETL_URL, "localhost:16670", DATA_RETRIEVAL_URL);
-        appliances.put(TESTAPPLIANCE0, myApplianceInfo);
+        appliances.put(TESTAPPLIANCE0, localAppliance);
+        lifecycle.configure(localAppliance, WAR_FILE.MGMT, webInfClassesFolder::getAbsolutePath);
+        lifecycle.addShutdownHook(() -> {
+            // Release this fixture's maps on the shared member after its runtime components stop.
+            perInstanceMaps.forEach(IMap::destroy);
+            perInstanceMaps.clear();
+        });
         appliancesInCluster.add(TESTAPPLIANCE0);
 
         try {
@@ -228,20 +225,13 @@ public class ConfigServiceForTests extends DefaultConfigService {
 
         persistanceLayer = new InMemoryPersistence();
 
-        startupExecutor = Executors.newScheduledThreadPool(1, r -> {
-            Thread t = new Thread(r);
-            t.setName("Startup executor");
-            return t;
-        });
-
         this.engineContext = new EngineContext(this);
         this.engineContext.setDisconnectCheckTimeoutInSecondsForTestingPurposesOnly(defaultSecondsDisconnect);
         this.etlPVLookup = new PBThreeTierETLPVLookup(this);
         this.retrievalState = new SampleRetrievalState(this);
         this.mgmtRuntime = new MgmtRuntimeState(this);
 
-        startupState = STARTUP_SEQUENCE.STARTUP_COMPLETE;
-        this.addShutdownHook(() -> startupExecutor.shutdown());
+        lifecycle.startWithInitializedComponents();
 
         // Tracked for teardown by the cleanup listener; shared helpers opt out via keepAliveAcrossTests().
         liveTestInstances.add(this);
@@ -289,7 +279,7 @@ public class ConfigServiceForTests extends DefaultConfigService {
         // We should do the following code only for unit tests (and not for the real config service).
         if (applianceInfo == null && pvName.startsWith(ConfigServiceForTests.ARCH_UNIT_TEST_PVNAME_PREFIX)) {
             logger.debug("Setting appliance for unit test pv " + pvName + " to self in unit tests mode.");
-            applianceInfo = myApplianceInfo;
+            applianceInfo = lifecycle.getMyApplianceInfo();
         }
         return applianceInfo;
     }
@@ -321,7 +311,7 @@ public class ConfigServiceForTests extends DefaultConfigService {
             throw new RuntimeException(
                     "After registering PV " + pvName + ", getPVsForAppliance does not contains this PV");
         }
-        if (applianceInfo.getIdentity().equals(myApplianceInfo.getIdentity())) {
+        if (applianceInfo.getIdentity().equals(lifecycle.getMyApplianceInfo().getIdentity())) {
             logger.info("Adding pv " + pvName + " to this appliance's pvs and to ETL");
             if (this.getETLLookup() != null) {
                 this.getETLLookup().addETLJobsForUnitTests(pvName, this.getTypeInfoForPV(pvName));
@@ -371,7 +361,7 @@ public class ConfigServiceForTests extends DefaultConfigService {
         typeInfo.setComputedEventRate(1.0f);
         typeInfo.setComputedStorageRate(12.0f);
         typeInfo.setUserSpecifiedEventRate(1.0f);
-        typeInfo.setApplianceIdentity(this.myIdentity);
+        typeInfo.setApplianceIdentity(lifecycle.getMyApplianceInfo().getIdentity());
         typeInfo.addArchiveField("HIHI");
         typeInfo.addArchiveField("LOLO");
         return typeInfo;
@@ -394,15 +384,6 @@ public class ConfigServiceForTests extends DefaultConfigService {
     }
 
     @Override
-    public String getWebInfFolder() {
-        if (this.webInfClassesFolder != null) {
-            return this.webInfClassesFolder.getAbsolutePath();
-        }
-
-        return super.getWebInfFolder();
-    }
-
-    @Override
     public int getInitialDelayBeforeStartingArchiveRequestWorkflow() {
         // Of course, for testing, we kick off the archive PV workflow right away.
         return 10;
@@ -411,10 +392,10 @@ public class ConfigServiceForTests extends DefaultConfigService {
     @Override
     public <T> Map<String, T> executeClusterWide(EAABulkOperation<T> theOperation) {
         if (this.webInfClassesFolder != null) {
-            logger.info("Simulating cluster-wide operation for appliance " + this.myApplianceInfo.getIdentity()
+            logger.info("Simulating cluster-wide operation for appliance " + lifecycle.getMyApplianceInfo().getIdentity()
                     + " as the web inf folder is set");
             T ret = theOperation.call(this);
-            return Map.of(this.myApplianceInfo.getIdentity(), ret);
+            return Map.of(lifecycle.getMyApplianceInfo().getIdentity(), ret);
         } else {
             return super.executeClusterWide(theOperation);
         }
