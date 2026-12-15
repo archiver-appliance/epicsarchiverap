@@ -1,4 +1,4 @@
-FROM gradle:9.3.0-jdk25 AS javadoc-build
+FROM gradle:9.9.3-jdk25 AS javadoc-build
 
 USER root
 WORKDIR /src
@@ -14,7 +14,7 @@ RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir . && \
     sphinx-build source build
 
-FROM gradle:9.3.0-jdk25 AS build
+FROM gradle:9.9.3-jdk25 AS build
 
 ARG ARCHAPPL_SITEID=default
 ENV ARCHAPPL_SITEID=${ARCHAPPL_SITEID}
