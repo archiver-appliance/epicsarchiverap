@@ -669,10 +669,12 @@ public class PlainStoragePlugin
                 buf.append(true);
             }
 
-            this.plainFileHandler.urlOptions().forEach((key, value) -> buf.append("&")
-                    .append(URLKey.COMPRESS.key())
-                    .append("=")
-                    .append(URLEncoder.encode(value, StandardCharsets.UTF_8)));
+            this.plainFileHandler
+                    .urlOptions()
+                    .forEach((key, value) -> buf.append("&")
+                            .append(URLKey.COMPRESS.key())
+                            .append("=")
+                            .append(URLEncoder.encode(value, StandardCharsets.UTF_8)));
 
             if (this.postProcessorUserArgs != null && !this.postProcessorUserArgs.isEmpty()) {
                 for (String postProcessorUserArg : postProcessorUserArgs) {

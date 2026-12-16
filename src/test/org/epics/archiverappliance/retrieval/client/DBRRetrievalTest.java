@@ -51,14 +51,15 @@ public class DBRRetrievalTest {
     }
 
     static Stream<Arguments> provideDataDBRs() {
-        return Stream.of(PlainStorageType.values()).flatMap(plainStorageType -> Stream.of(ArchDBRTypes.values())
-                .map(type -> Arguments.of(
-                        ConfigServiceForTests.ARCH_UNIT_TEST_PVNAME_PREFIX
-                                + plainStorageType
-                                + (type.isWaveForm() ? "V_" : "S_")
-                                + type.getPrimitiveName(),
-                        type,
-                        plainStorageType)));
+        return Stream.of(PlainStorageType.values())
+                .flatMap(plainStorageType -> Stream.of(ArchDBRTypes.values())
+                        .map(type -> Arguments.of(
+                                ConfigServiceForTests.ARCH_UNIT_TEST_PVNAME_PREFIX
+                                        + plainStorageType
+                                        + (type.isWaveForm() ? "V_" : "S_")
+                                        + type.getPrimitiveName(),
+                                type,
+                                plainStorageType)));
     }
 
     @ParameterizedTest

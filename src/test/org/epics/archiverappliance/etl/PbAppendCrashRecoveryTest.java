@@ -134,8 +134,9 @@ public class PbAppendCrashRecoveryTest {
                     count,
                     "event count must equal initial + appended after corruption recovery");
         } finally {
-            Files.walk(testDir).sorted(java.util.Comparator.reverseOrder()).forEach(p -> p.toFile()
-                    .delete());
+            Files.walk(testDir)
+                    .sorted(java.util.Comparator.reverseOrder())
+                    .forEach(p -> p.toFile().delete());
         }
     }
 }

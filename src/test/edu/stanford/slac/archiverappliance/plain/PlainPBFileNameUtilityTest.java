@@ -57,9 +57,10 @@ public class PlainPBFileNameUtilityTest {
     }
 
     static Stream<Arguments> providePartitionFileExtension() {
-        return Arrays.stream(PlainStorageType.values()).flatMap(f -> Arrays.stream(PartitionGranularity.values())
-                .filter(g -> g.getNextLargerGranularity() != null)
-                .map(g -> Arguments.of(f, g)));
+        return Arrays.stream(PlainStorageType.values())
+                .flatMap(f -> Arrays.stream(PartitionGranularity.values())
+                        .filter(g -> g.getNextLargerGranularity() != null)
+                        .map(g -> Arguments.of(f, g)));
     }
 
     private static void mkPath(Path nf) throws IOException {

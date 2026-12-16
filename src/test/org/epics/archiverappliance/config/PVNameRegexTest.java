@@ -61,8 +61,9 @@ public class PVNameRegexTest {
     }
 
     private static Stream<Arguments> providePVNames() {
-        return validPVNames.stream().flatMap(pvName -> validFieldModifiers.stream()
-                .map(fieldModifier -> Arguments.of(pvName, fieldModifier)));
+        return validPVNames.stream()
+                .flatMap(pvName ->
+                        validFieldModifiers.stream().map(fieldModifier -> Arguments.of(pvName, fieldModifier)));
     }
 
     @ParameterizedTest
