@@ -125,11 +125,10 @@ public class FileBackedIteratorTest {
                     + TimeUtils.convertToISO8601String(FKTS) + "LKTS = "
                     + TimeUtils.convertToISO8601String(LKTS));
 
-            var mainIteratorClass =
-                    switch (fileExtension) {
-                        case PlainStorageType.PB -> FileBackedPBEventStreamPositionBasedIterator.class;
-                        case PlainStorageType.PARQUET -> ParquetBackedPBEventIterator.class;
-                    };
+            var mainIteratorClass = switch (fileExtension) {
+                case PlainStorageType.PB -> FileBackedPBEventStreamPositionBasedIterator.class;
+                case PlainStorageType.PARQUET -> ParquetBackedPBEventIterator.class;
+            };
             return Stream.of(
                     Arguments.of(
                             "Case 1",

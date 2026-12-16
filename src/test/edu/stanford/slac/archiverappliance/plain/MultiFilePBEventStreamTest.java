@@ -60,8 +60,9 @@ public class MultiFilePBEventStreamTest {
     }
 
     static Stream<Arguments> provideInput() {
-        return Arrays.stream(PlainStorageType.values()).flatMap(f -> Arrays.stream(PartitionGranularity.values())
-                .map(granularity -> Arguments.of(f, granularity)));
+        return Arrays.stream(PlainStorageType.values())
+                .flatMap(f ->
+                        Arrays.stream(PartitionGranularity.values()).map(granularity -> Arguments.of(f, granularity)));
     }
 
     @ParameterizedTest

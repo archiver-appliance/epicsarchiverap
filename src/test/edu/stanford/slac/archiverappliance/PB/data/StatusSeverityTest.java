@@ -168,8 +168,8 @@ public class StatusSeverityTest {
             case DBR_WAVEFORM_FLOAT:
                 DBR_TIME_Float retvf;
                 // Varying number of copies of a typical value
-                retvf = new DBR_TIME_Float(
-                        ArrayUtils.toPrimitive(Collections.nCopies(value, (float) Math.cos(value * Math.PI / 3600))
+                retvf = new DBR_TIME_Float(ArrayUtils.toPrimitive(
+                        Collections.nCopies(value, (float) Math.cos(value * Math.PI / 3600))
                                 .toArray(new Float[0])));
                 retvf.setTimeStamp(convertSecondsIntoYear2JCATimeStamp(value));
                 retvf.setSeverity(severity);

@@ -109,31 +109,32 @@ public class FileBackedPBEventStreamTest {
 
     private static Stream<Arguments> provideTimeBasedIterator() {
         long twoDays = PartitionGranularity.PARTITION_DAY.getApproxSecondsPerChunk() * 2L;
-        return Arrays.stream(PlainStorageType.values()).flatMap(f -> Arrays.stream(new Boolean[] {true, false})
-                .flatMap(sS -> Stream.of(
-                        // Start 11 seconds into the year and get two seconds worth of data.
-                        Arguments.of(
-                                f,
-                                sS,
-                                convertFromEpochSeconds(getStartOfCurrentYearInSeconds() + 11L, 0),
-                                convertFromEpochSeconds(getStartOfCurrentYearInSeconds() + 11L + 2, 0),
-                                2 + 1),
+        return Arrays.stream(PlainStorageType.values())
+                .flatMap(f -> Arrays.stream(new Boolean[] {true, false})
+                        .flatMap(sS -> Stream.of(
+                                // Start 11 seconds into the year and get two seconds worth of data.
+                                Arguments.of(
+                                        f,
+                                        sS,
+                                        convertFromEpochSeconds(getStartOfCurrentYearInSeconds() + 11L, 0),
+                                        convertFromEpochSeconds(getStartOfCurrentYearInSeconds() + 11L + 2, 0),
+                                        2 + 1),
 
-                        // Start one second before the year and end one second in to get one second of data
-                        Arguments.of(
-                                f,
-                                sS,
-                                convertFromEpochSeconds(getStartOfCurrentYearInSeconds() - 1, 0),
-                                convertFromEpochSeconds(getStartOfCurrentYearInSeconds() - 1 + 2, 0),
-                                1 + 1),
+                                // Start one second before the year and end one second in to get one second of data
+                                Arguments.of(
+                                        f,
+                                        sS,
+                                        convertFromEpochSeconds(getStartOfCurrentYearInSeconds() - 1, 0),
+                                        convertFromEpochSeconds(getStartOfCurrentYearInSeconds() - 1 + 2, 0),
+                                        1 + 1),
 
-                        // Start at one second before end of year and end 2 seconds later to get 1 second
-                        Arguments.of(
-                                f,
-                                sS,
-                                convertFromEpochSeconds(getStartOfYearInSeconds(getCurrentYear()) - 1, 0),
-                                convertFromEpochSeconds(getStartOfYearInSeconds(getCurrentYear()) - 1 + 2, 0),
-                                1 + 1))));
+                                // Start at one second before end of year and end 2 seconds later to get 1 second
+                                Arguments.of(
+                                        f,
+                                        sS,
+                                        convertFromEpochSeconds(getStartOfYearInSeconds(getCurrentYear()) - 1, 0),
+                                        convertFromEpochSeconds(getStartOfYearInSeconds(getCurrentYear()) - 1 + 2, 0),
+                                        1 + 1))));
     }
 
     @ParameterizedTest
