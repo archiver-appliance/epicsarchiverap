@@ -846,8 +846,7 @@ configure<SpotlessExtension> {
 		prettier()
 	}
 	java {
-		// Exclude the generated java from the protobuf
-		targetExclude(fileTree(srcDir) { include("**/EPICSEvent.java") })
+		targetExclude("build/**")
 		removeUnusedImports()
 		// apply a specific flavor of google-java-format
 		palantirJavaFormat()
