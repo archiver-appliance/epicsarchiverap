@@ -26,9 +26,10 @@ public class CurrentlyDisconnectedPVsAction implements BPLAction {
         String limit = req.getParameter("limit");
         boolean hasLimit = limit != null;
         int limitInt = limit != null ? Integer.parseInt(limit) : -1;
-        String identity = configService.getMyApplianceInfo().getIdentity();
+        String identity =
+                configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity();
         logger.info("Currently disconnected PVs for appliance "
-                + configService.getMyApplianceInfo().getIdentity());
+                + configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity());
         resp.setContentType(MimeTypeConstants.APPLICATION_JSON);
         LinkedList<HashMap<String, String>> result = new LinkedList<HashMap<String, String>>();
         try (PrintWriter out = resp.getWriter()) {
@@ -54,14 +55,17 @@ public class CurrentlyDisconnectedPVsAction implements BPLAction {
                             "connectionLostAt",
                             connectionLastLostEpochSeconds > 0
                                     ? TimeUtils.convertToHumanReadableString(connectionLastLostEpochSeconds)
-                                    : TimeUtils.convertToHumanReadableString(
-                                            configService.getTimeOfAppserverStartup()));
+                                    : TimeUtils.convertToHumanReadableString(configService
+                                            .getApplianceLifecycle()
+                                            .getTimeOfAppserverStartup()));
                     pvStatus.put(
                             "noConnectionAsOfEpochSecs",
                             Long.toString(
                                     connectionLastLostEpochSeconds > 0
                                             ? connectionLastLostEpochSeconds
-                                            : configService.getTimeOfAppserverStartup()));
+                                            : configService
+                                                    .getApplianceLifecycle()
+                                                    .getTimeOfAppserverStartup()));
                     String hostName = channel.getHostName();
                     pvStatus.put("hostName", hostName != null ? hostName : "N/A");
                     pvStatus.put("commandThreadID", Integer.toString(channel.getJCACommandThreadID()));

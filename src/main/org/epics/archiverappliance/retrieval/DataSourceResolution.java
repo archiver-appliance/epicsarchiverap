@@ -85,7 +85,7 @@ public class DataSourceResolution {
             ApplianceInfo applianceForPV)
             throws IOException {
         LinkedList<UnitOfRetrieval> unitsofretrieval = new LinkedList<UnitOfRetrieval>();
-        if (!applianceForPV.equals(configService.getMyApplianceInfo())) {
+        if (!applianceForPV.equals(configService.getApplianceLifecycle().getMyApplianceInfo())) {
             logger.debug("Data for pv " + pvName + " is on appliance " + applianceForPV.getIdentity()
                     + ". Remoting it thru this appliance.");
             try {

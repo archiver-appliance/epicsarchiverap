@@ -51,7 +51,7 @@ class LargePBLineTest {
 
     @AfterEach
     public void tearDown() throws Exception {
-        configService.shutdownNow();
+        configService.getApplianceLifecycle().shutdownNow();
         largeLineSetup.deleteTestFolder();
     }
 

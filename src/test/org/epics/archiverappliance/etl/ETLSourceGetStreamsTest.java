@@ -94,7 +94,7 @@ public class ETLSourceGetStreamsTest {
 
     @AfterAll
     public static void tearDown() throws Exception {
-        configService.shutdownNow();
+        configService.getApplianceLifecycle().shutdownNow();
     }
 
     @ParameterizedTest

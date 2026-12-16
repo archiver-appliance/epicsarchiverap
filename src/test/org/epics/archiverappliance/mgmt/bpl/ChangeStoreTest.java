@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import org.epics.archiverappliance.config.ApplianceInfo;
+import org.epics.archiverappliance.config.ApplianceLifecycle;
 import org.epics.archiverappliance.config.ConfigService;
 import org.epics.archiverappliance.config.PVTypeInfo;
 import org.epics.archiverappliance.utils.ui.GetUrlContent;
@@ -68,7 +69,9 @@ class ChangeStoreTest {
 
         when(configService.getRealNameForAlias(pvName)).thenReturn(null);
         when(configService.getApplianceForPV(pvName)).thenReturn(applianceInfo);
-        when(configService.getMyApplianceInfo()).thenReturn(applianceInfo);
+        ApplianceLifecycle lifecycle = mock(ApplianceLifecycle.class);
+        when(configService.getApplianceLifecycle()).thenReturn(lifecycle);
+        when(lifecycle.getMyApplianceInfo()).thenReturn(applianceInfo);
         when(applianceInfo.getIdentity()).thenReturn("thisAppliance");
         when(configService.getTypeInfoForPV(pvName)).thenReturn(pvTypeInfo);
         when(pvTypeInfo.isPaused()).thenReturn(false); // Not paused
@@ -102,7 +105,9 @@ class ChangeStoreTest {
 
         when(configService.getRealNameForAlias(pvName)).thenReturn(null);
         when(configService.getApplianceForPV(pvName)).thenReturn(applianceInfo);
-        when(configService.getMyApplianceInfo()).thenReturn(applianceInfo);
+        ApplianceLifecycle lifecycle = mock(ApplianceLifecycle.class);
+        when(configService.getApplianceLifecycle()).thenReturn(lifecycle);
+        when(lifecycle.getMyApplianceInfo()).thenReturn(applianceInfo);
         when(applianceInfo.getIdentity()).thenReturn("thisAppliance");
         when(configService.getTypeInfoForPV(pvName)).thenReturn(pvTypeInfo);
         when(pvTypeInfo.isPaused()).thenReturn(true); // Paused
@@ -137,7 +142,9 @@ class ChangeStoreTest {
 
         when(configService.getRealNameForAlias(pvName)).thenReturn(null);
         when(configService.getApplianceForPV(pvName)).thenReturn(applianceInfo);
-        when(configService.getMyApplianceInfo()).thenReturn(myApplianceInfo);
+        ApplianceLifecycle lifecycle = mock(ApplianceLifecycle.class);
+        when(configService.getApplianceLifecycle()).thenReturn(lifecycle);
+        when(lifecycle.getMyApplianceInfo()).thenReturn(myApplianceInfo);
 
         when(applianceInfo.getIdentity()).thenReturn("otherAppliance");
         when(myApplianceInfo.getIdentity()).thenReturn("thisAppliance");

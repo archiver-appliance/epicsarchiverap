@@ -11,7 +11,6 @@ import com.google.common.cache.CacheBuilder;
 import com.google.common.cache.CacheLoader;
 import com.google.common.cache.LoadingCache;
 import com.google.common.cache.RemovalListener;
-import com.google.common.eventbus.AsyncEventBus;
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
 import com.hazelcast.client.HazelcastClient;
@@ -98,10 +97,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentSkipListSet;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
-import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
@@ -135,8 +131,6 @@ public class DefaultConfigService implements ConfigService {
     public static final String SITE_FOR_UNIT_TESTS_VALUE = "tests";
 
     // Configuration state begins here.
-    protected String myIdentity;
-    protected ApplianceInfo myApplianceInfo = null;
     protected Map<String, ApplianceInfo> appliances = null;
     // Persisted state begins here.
     protected IMap<String, PVTypeInfo> typeInfos = null;
@@ -167,7 +161,6 @@ public class DefaultConfigService implements ConfigService {
     // Configuration state ends here.
 
     // Runtime state begins here
-    protected LinkedList<Runnable> shutdownHooks = new LinkedList<>();
     protected PBThreeTierETLPVLookup etlPVLookup = null;
     protected RetrievalState retrievalState = null;
     protected MgmtRuntimeState mgmtRuntime = null;
@@ -176,8 +169,6 @@ public class DefaultConfigService implements ConfigService {
     // Runtime state ends here
 
     protected ApplianceAggregateInfo applianceAggregateInfo = new ApplianceAggregateInfo();
-    protected ExecutorService eventBusExecutor = Executors.newSingleThreadExecutor(r -> new Thread(r, "Event bus"));
-    protected EventBus eventBus = new AsyncEventBus(eventBusExecutor);
     protected Properties archapplproperties = new Properties();
     protected PVNameToKeyMapping pvName2KeyConverter = null;
     protected ConfigPersistence persistanceLayer;
@@ -185,9 +176,6 @@ public class DefaultConfigService implements ConfigService {
             new ConcurrentHashMap<String, LoadingCache<String, Boolean>>();
 
     // State local to DefaultConfigService.
-    protected WAR_FILE warFile = WAR_FILE.MGMT;
-    protected STARTUP_SEQUENCE startupState = STARTUP_SEQUENCE.ZEROTH_STATE;
-    protected ScheduledExecutorService startupExecutor = null;
     protected ProcessMetrics processMetrics = new ProcessMetrics();
     private final HashSet<String> runTimeFields = new HashSet<String>();
     // Use a Guava cache to store one and only one ExecutePolicy object that expires after some inactivity.
@@ -203,9 +191,8 @@ public class DefaultConfigService implements ConfigService {
                 }
             });
 
+    final DefaultApplianceLifecycle lifecycle = new DefaultApplianceLifecycle(this::initializeClusterAndComponents);
     private ServletContext servletContext;
-
-    private final long appserverStartEpochSeconds = TimeUtils.getCurrentEpochSeconds();
 
     private HazelcastInstance hzinstance;
 
@@ -231,47 +218,20 @@ public class DefaultConfigService implements ConfigService {
         }
 
         try {
-            // We first try Java system properties for this appliance's identity
-            // If a property is not defined, then we check the environment.
-            // This gives us the ability to cater to unit tests as well as running using buildAndDeploy scripts without
-            // touching the server.xml file.
-            // Probably not the most standard way but suited to this need.
-            // Finally, we use the local machine's hostname as the myidentity.
-            myIdentity = System.getProperty(ARCHAPPL_MYIDENTITY);
-            if (myIdentity == null) {
-                myIdentity = System.getenv(ARCHAPPL_MYIDENTITY);
-                if (myIdentity != null) {
-                    logger.info("Obtained my identity from environment variable " + myIdentity);
-                } else {
-                    logger.info("Using the local machine's hostname " + myIdentity + " as my identity");
-                    myIdentity = InetAddress.getLocalHost().getCanonicalHostName();
-                }
-                if (myIdentity == null) {
-                    throw new ConfigException("Unable to determine identity of this appliance");
-                }
-            } else {
-                logger.info("Obtained my identity from Java system properties " + myIdentity);
-            }
-
-            logger.info("My identity is " + myIdentity);
-        } catch (Exception ex) {
-            String msg = "Cannot determine this appliance's identity using either the environment variable "
-                    + ARCHAPPL_MYIDENTITY + " or the java system property " + ARCHAPPL_MYIDENTITY;
-            configlogger.fatal(msg);
-            throw new ConfigException(msg, ex);
-        }
-        // Appliances should be local and come straight from persistence.
-        try {
             appliances = AppliancesList.loadAppliancesXML(servletContext);
         } catch (Exception ex) {
             throw new ConfigException("Exception loading appliances.xml", ex);
         }
-
-        myApplianceInfo = appliances.get(myIdentity);
-        if (myApplianceInfo == null)
-            throw new ConfigException("Unable to determine applianceinfo using identity " + myIdentity);
-        configlogger.info("My identity is " + myApplianceInfo.getIdentity() + " and my mgmt URL is "
-                + myApplianceInfo.getMgmtURL());
+        WAR_FILE component = switch (contextPath) {
+            case "/engine" -> WAR_FILE.ENGINE;
+            case "/retrieval" -> WAR_FILE.RETRIEVAL;
+            case "/etl" -> WAR_FILE.ETL;
+            default -> WAR_FILE.MGMT;
+        };
+        lifecycle.configure(
+                DefaultApplianceLifecycle.resolveLocalAppliance(appliances),
+                component,
+                () -> sce.getRealPath("WEB-INF/"));
 
         try {
             String archApplPropertiesFileName = System.getProperty(ARCHAPPL_PROPERTIES_FILENAME);
@@ -332,20 +292,16 @@ public class DefaultConfigService implements ConfigService {
 
         switch (contextPath) {
             case "/mgmt":
-                warFile = WAR_FILE.MGMT;
                 this.mgmtRuntime = new MgmtRuntimeState(this);
                 break;
             case "/engine":
-                warFile = WAR_FILE.ENGINE;
                 this.engineContext = new EngineContext(this);
                 break;
             case "/retrieval":
-                warFile = WAR_FILE.RETRIEVAL;
                 this.retrievalState = new RetrievalState(this);
                 break;
             case "/etl":
                 this.etlPVLookup = new PBThreeTierETLPVLookup(this);
-                warFile = WAR_FILE.ETL;
                 break;
             default:
                 logger.error("We seem to have introduced a new component into the system " + contextPath);
@@ -353,10 +309,11 @@ public class DefaultConfigService implements ConfigService {
 
         // To make sure we are not starting multiple appliance with the same identity, we make sure that the hostnames
         // match
-        if (this.warFile == WAR_FILE.MGMT) {
+        if (lifecycle.getWarFile() == WAR_FILE.MGMT) {
             try {
                 String machineHostName = InetAddress.getLocalHost().getCanonicalHostName();
-                String[] myAddrParts = myApplianceInfo.getClusterInetPort().split(":");
+                String[] myAddrParts =
+                        lifecycle.getMyApplianceInfo().getClusterInetPort().split(":");
                 String myHostNameFromInfo = myAddrParts[0];
                 if (myHostNameFromInfo.equals("localhost")) {
                     logger.debug(
@@ -381,55 +338,42 @@ public class DefaultConfigService implements ConfigService {
             }
         }
 
-        startupExecutor = Executors.newScheduledThreadPool(1, r -> {
-            Thread t = new Thread(r);
-            t.setName("Startup executor");
-            return t;
-        });
-
-        this.addShutdownHook(() -> {
-            logger.info("Shutting down startup scheduled executor...");
-            shutdownAndAwait(startupExecutor, "Startup executor");
-        });
-
-        this.addShutdownHook(() -> {
-            logger.info("Shutting down event bus executor...");
-            shutdownAndAwait(eventBusExecutor, "Event bus");
-        });
-
-        this.startupState = STARTUP_SEQUENCE.READY_TO_JOIN_APPLIANCE;
-        if (this.warFile == WAR_FILE.MGMT) {
+        lifecycle.readyToJoin();
+        if (lifecycle.getWarFile() == WAR_FILE.MGMT) {
             logger.info("Scheduling webappReady's for the mgmt webapp ");
-            MgmtPostStartup mgmtPostStartup = new MgmtPostStartup(this);
+            MgmtPostStartup mgmtPostStartup = new MgmtPostStartup(lifecycle, mgmtRuntime);
             ScheduledFuture<?> postStartupFuture =
-                    startupExecutor.scheduleAtFixedRate(mgmtPostStartup, 10, 20, TimeUnit.SECONDS);
+                    lifecycle.scheduleAtFixedRate(mgmtPostStartup, 10, 20, TimeUnit.SECONDS);
             mgmtPostStartup.setCancellingFuture(postStartupFuture);
         } else {
-            logger.info("Scheduling webappReady's for the non-mgmt webapp " + this.warFile.toString());
-            NonMgmtPostStartup nonMgmtPostStartup = new NonMgmtPostStartup(this, this.warFile.toString());
+            logger.info("Scheduling webappReady's for the non-mgmt webapp "
+                    + lifecycle.getWarFile().toString());
+            NonMgmtPostStartup nonMgmtPostStartup = new NonMgmtPostStartup(lifecycle);
             ScheduledFuture<?> postStartupFuture =
-                    startupExecutor.scheduleAtFixedRate(nonMgmtPostStartup, 10, 20, TimeUnit.SECONDS);
+                    lifecycle.scheduleAtFixedRate(nonMgmtPostStartup, 10, 20, TimeUnit.SECONDS);
             nonMgmtPostStartup.setCancellingFuture(postStartupFuture);
         }
 
         // Measure some JMX metrics once a minute
-        startupExecutor.scheduleAtFixedRate(() -> processMetrics.takeMeasurement(), 60, 60, TimeUnit.SECONDS);
+        lifecycle.scheduleAtFixedRate(() -> processMetrics.takeMeasurement(), 60, 60, TimeUnit.SECONDS);
     }
 
-    /* (non-Javadoc)
-     * @see org.epics.archiverappliance.config.ConfigService#postStartup()
-     */
+    @Override
+    public ApplianceLifecycle getApplianceLifecycle() {
+        return lifecycle;
+    }
+
     @Override
     public void postStartup() throws ConfigException {
-        if (this.startupState != STARTUP_SEQUENCE.READY_TO_JOIN_APPLIANCE) {
-            configlogger.info("Webapp is not in correct state for postStartup "
-                    + this.getWarFile().toString() + ". It is in " + this.startupState.toString());
-            return;
-        }
+        lifecycle.postStartup();
+    }
 
-        this.startupState = STARTUP_SEQUENCE.POST_STARTUP_RUNNING;
-        configlogger.info("Post startup for " + this.getWarFile().toString());
+    private String getLocalIdentity() {
+        return lifecycle.getMyApplianceInfo().getIdentity();
+    }
 
+    // Cluster and runtime wiring stays here until their ownership is split out.
+    private void initializeClusterAndComponents() throws ConfigException {
         // Set the thread count to control how may threads this library spawns.
         Properties hzThreadCounts = new Properties();
         if (System.getenv().containsKey("ARCHAPPL_ALL_APPS_ON_ONE_JVM")) {
@@ -439,7 +383,7 @@ public class DefaultConfigService implements ConfigService {
             hzThreadCounts.put("hazelcast.operation.thread.count", "2");
         }
 
-        if (this.warFile == WAR_FILE.MGMT) {
+        if (lifecycle.getWarFile() == WAR_FILE.MGMT) {
             // The management webapps are the head honchos in the cluster. We set them up differently
 
             configlogger.debug(() -> "Initializing the MGMT webapp's clustering");
@@ -478,7 +422,7 @@ public class DefaultConfigService implements ConfigService {
                 throw new ConfigException("Exception configuring cluster", ex);
             }
 
-            config.setInstanceName(myIdentity);
+            config.setInstanceName(getLocalIdentity());
 
             if (!hzThreadCounts.isEmpty()) {
                 logger.info("Reducing the generic clustering thread counts.");
@@ -489,7 +433,8 @@ public class DefaultConfigService implements ConfigService {
             // config.setProperty("hazelcast.query.result.size.limit", "10000000");
 
             try {
-                String[] myAddrParts = myApplianceInfo.getClusterInetPort().split(":");
+                String[] myAddrParts =
+                        lifecycle.getMyApplianceInfo().getClusterInetPort().split(":");
                 String myHostName = myAddrParts[0];
                 InetAddress myInetAddr = InetAddress.getByName(myHostName);
                 if (!myHostName.equals("localhost") && myInetAddr.isLoopbackAddress()) {
@@ -508,7 +453,7 @@ public class DefaultConfigService implements ConfigService {
                         + myInetAddr.getHostAddress());
 
                 for (ApplianceInfo applInfo : appliances.values()) {
-                    if (applInfo.getIdentity().equals(myIdentity) && this.warFile == WAR_FILE.MGMT) {
+                    if (applInfo.getIdentity().equals(getLocalIdentity()) && lifecycle.getWarFile() == WAR_FILE.MGMT) {
                         logger.debug(() -> "Not adding myself to the discovery process when I am the mgmt webapp");
                     } else {
                         String[] addressparts = applInfo.getClusterInetPort().split(":");
@@ -552,11 +497,12 @@ public class DefaultConfigService implements ConfigService {
                  */
                 ClientConfig clientConfig = new XmlClientConfigBuilder().build();
                 clientConfig.setClusterName(ARCHAPPL_NAME);
-                clientConfig.setInstanceName(myIdentity + "_" + this.warFile);
+                clientConfig.setInstanceName(getLocalIdentity() + "_" + lifecycle.getWarFile());
                 clientConfig.setProperty("hazelcast.logging.type", "log4j2");
 
                 // Non mgmt client can only connect to their MGMT webapp.
-                String[] myAddrParts = myApplianceInfo.getClusterInetPort().split(":");
+                String[] myAddrParts =
+                        lifecycle.getMyApplianceInfo().getClusterInetPort().split(":");
                 String myHostName = myAddrParts[0];
                 InetAddress myInetAddr = InetAddress.getByName(myHostName);
                 if (!myHostName.equals("localhost") && myInetAddr.isLoopbackAddress()) {
@@ -566,8 +512,8 @@ public class DefaultConfigService implements ConfigService {
                 }
                 int myClusterPort = Integer.parseInt(myAddrParts[1]);
 
-                logger.debug(this.warFile + " connecting as a native client to " + myInetAddr.getHostAddress() + ":"
-                        + myClusterPort);
+                logger.debug(lifecycle.getWarFile() + " connecting as a native client to " + myInetAddr.getHostAddress()
+                        + ":" + myClusterPort);
                 clientConfig.getNetworkConfig().addAddress(myInetAddr.getHostAddress() + ":" + myClusterPort);
 
                 if (!hzThreadCounts.isEmpty()) {
@@ -605,16 +551,17 @@ public class DefaultConfigService implements ConfigService {
         pubSub = hzinstance.getTopic("pubSub");
 
         final HazelcastInstance shutdownHzInstance = hzinstance;
-        shutdownHooks.add(0, () -> {
-            logger.debug(() -> "Shutting down clustering instance in webapp " + warFile.toString());
+        lifecycle.addFinalShutdownHook(() -> {
+            logger.debug(() -> "Shutting down clustering instance in webapp "
+                    + lifecycle.getWarFile().toString());
             shutdownHzInstance.shutdown();
         });
 
-        if (this.warFile == WAR_FILE.MGMT) {
+        if (lifecycle.getWarFile() == WAR_FILE.MGMT) {
             Cluster cluster = hzinstance.getCluster();
             String localInetPort = getMemberKey(cluster.getLocalMember());
-            clusterInet2ApplianceIdentity.put(localInetPort, myIdentity);
-            logger.debug(() -> "Adding myself " + myIdentity + " as having inetport " + localInetPort);
+            clusterInet2ApplianceIdentity.put(localInetPort, getLocalIdentity());
+            logger.debug(() -> "Adding myself " + getLocalIdentity() + " as having inetport " + localInetPort);
             hzinstance
                     .getMap(CLUSTER_INET_2_APPLIANCE_IDENTITY)
                     .addEntryListener(
@@ -716,11 +663,11 @@ public class DefaultConfigService implements ConfigService {
             }
         }
 
-        if (this.warFile == WAR_FILE.ENGINE) {
+        if (lifecycle.getWarFile() == WAR_FILE.ENGINE) {
             // It can take a while for the engine to start up.
             // We probably want to do this in the background so that the appliance as a whole starts up quickly and we
             // get retrieval up and running quickly.
-            this.startupExecutor.schedule(
+            lifecycle.schedule(
                     () -> {
                         try {
                             logger.debug(() -> "Starting up the engine's channels on startup.");
@@ -732,9 +679,9 @@ public class DefaultConfigService implements ConfigService {
                     },
                     1,
                     TimeUnit.SECONDS);
-        } else if (this.warFile == WAR_FILE.ETL) {
+        } else if (lifecycle.getWarFile() == WAR_FILE.ETL) {
             this.etlPVLookup.postStartup();
-        } else if (this.warFile == WAR_FILE.MGMT) {
+        } else if (lifecycle.getWarFile() == WAR_FILE.MGMT) {
             initializePersistenceLayer();
 
             loadTypeInfosFromPersistence();
@@ -745,11 +692,11 @@ public class DefaultConfigService implements ConfigService {
 
             loadExternalServersFromPersistence();
 
-            appliancesConfigLoaded.put(myIdentity, Boolean.TRUE);
+            appliancesConfigLoaded.put(getLocalIdentity(), Boolean.TRUE);
 
             registerForNewExternalServers(hzinstance.getMap("channelArchiverDataServers"));
 
-        } else if (this.warFile == WAR_FILE.RETRIEVAL) {
+        } else if (lifecycle.getWarFile() == WAR_FILE.RETRIEVAL) {
             initializeFailoverServerCache();
         }
 
@@ -762,7 +709,9 @@ public class DefaultConfigService implements ConfigService {
                             logger.debug(() -> "Received entryAdded for pvTypeInfo");
                             PVTypeInfo typeInfo = (PVTypeInfo) entryEvent.getValue();
                             String pvName = typeInfo.getPvName();
-                            eventBus.post(new PVTypeInfoEvent(pvName, typeInfo, ChangeType.TYPEINFO_ADDED));
+                            lifecycle
+                                    .getEventBus()
+                                    .post(new PVTypeInfoEvent(pvName, typeInfo, ChangeType.TYPEINFO_ADDED));
                             if (persistanceLayer != null) {
                                 try {
                                     persistanceLayer.putTypeInfo(pvName, typeInfo);
@@ -770,7 +719,7 @@ public class DefaultConfigService implements ConfigService {
                                     logger.error("Exception persisting pvTypeInfo for pv " + pvName, ex);
                                 }
                             }
-                            if (typeInfo.getApplianceIdentity().equals(myIdentity)) {
+                            if (typeInfo.getApplianceIdentity().equals(getLocalIdentity())) {
                                 this.totalPVCountOnThisAppliance++;
                                 if (typeInfo.isPaused()) {
                                     this.pausedPVCountOnThisAppliance++;
@@ -785,7 +734,9 @@ public class DefaultConfigService implements ConfigService {
                             PVTypeInfo typeInfo = (PVTypeInfo) entryEvent.getOldValue();
                             String pvName = typeInfo.getPvName();
                             logger.info("Received entryRemoved for pvTypeInfo " + pvName);
-                            eventBus.post(new PVTypeInfoEvent(pvName, typeInfo, ChangeType.TYPEINFO_DELETED));
+                            lifecycle
+                                    .getEventBus()
+                                    .post(new PVTypeInfoEvent(pvName, typeInfo, ChangeType.TYPEINFO_DELETED));
                             if (persistanceLayer != null) {
                                 try {
                                     persistanceLayer.deleteTypeInfo(pvName);
@@ -793,7 +744,7 @@ public class DefaultConfigService implements ConfigService {
                                     logger.error("Exception deleting pvTypeInfo for pv " + pvName, ex);
                                 }
                             }
-                            if (typeInfo.getApplianceIdentity().equals(myIdentity)) {
+                            if (typeInfo.getApplianceIdentity().equals(getLocalIdentity())) {
                                 this.totalPVCountOnThisAppliance--;
                                 if (typeInfo.isPaused()) {
                                     this.pausedPVCountOnThisAppliance--;
@@ -808,7 +759,9 @@ public class DefaultConfigService implements ConfigService {
                             PVTypeInfo typeInfo = (PVTypeInfo) entryEvent.getValue();
                             PVTypeInfo oldTypeInfo = (PVTypeInfo) entryEvent.getOldValue();
                             String pvName = typeInfo.getPvName();
-                            eventBus.post(new PVTypeInfoEvent(pvName, typeInfo, ChangeType.TYPEINFO_MODIFIED));
+                            lifecycle
+                                    .getEventBus()
+                                    .post(new PVTypeInfoEvent(pvName, typeInfo, ChangeType.TYPEINFO_MODIFIED));
                             logger.debug(() -> "Received entryUpdated for pvTypeInfo");
                             if (persistanceLayer != null) {
                                 try {
@@ -822,19 +775,25 @@ public class DefaultConfigService implements ConfigService {
                                     logger.debug("PV " + pvName + " has changed appliance from "
                                             + oldTypeInfo.getApplianceIdentity() + " to "
                                             + typeInfo.getApplianceIdentity());
-                                    if (oldTypeInfo.getApplianceIdentity().equals(myApplianceInfo.getIdentity())) {
+                                    if (oldTypeInfo.getApplianceIdentity().equals(getLocalIdentity())) {
                                         this.totalPVCountOnThisAppliance--;
                                         if (oldTypeInfo.isPaused()) {
                                             this.pausedPVCountOnThisAppliance--;
                                         }
-                                    } else if (typeInfo.getApplianceIdentity().equals(myApplianceInfo.getIdentity())) {
+                                    } else if (typeInfo.getApplianceIdentity()
+                                            .equals(lifecycle
+                                                    .getMyApplianceInfo()
+                                                    .getIdentity())) {
                                         this.totalPVCountOnThisAppliance++;
                                         if (typeInfo.isPaused()) {
                                             this.pausedPVCountOnThisAppliance++;
                                         }
                                     }
                                 } else {
-                                    if (typeInfo.getApplianceIdentity().equals(myApplianceInfo.getIdentity())) {
+                                    if (typeInfo.getApplianceIdentity()
+                                            .equals(lifecycle
+                                                    .getMyApplianceInfo()
+                                                    .getIdentity())) {
                                         if (oldTypeInfo.isPaused() && !typeInfo.isPaused()) {
                                             this.pausedPVCountOnThisAppliance--;
                                         } else if (!oldTypeInfo.isPaused() && typeInfo.isPaused()) {
@@ -846,26 +805,26 @@ public class DefaultConfigService implements ConfigService {
                         },
                         true);
 
-        eventBus.register(this);
+        lifecycle.getEventBus().register(this);
 
         pubSub.addMessageListener(pubSubEventMsg -> {
             PubSubEvent pubSubEvent = pubSubEventMsg.getMessageObject();
             if (pubSubEvent.getDestination() != null) {
                 if (pubSubEvent.getDestination().equals("ALL")
-                        || (pubSubEvent.getDestination().startsWith(myIdentity)
+                        || (pubSubEvent.getDestination().startsWith(getLocalIdentity())
                                 && pubSubEvent
                                         .getDestination()
-                                        .endsWith(DefaultConfigService.this.warFile.toString()))) {
+                                        .endsWith(lifecycle.getWarFile().toString()))) {
                     // We publish messages from hazelcast into this VM only if the intened WAR file is us.
                     logger.debug(() -> "Publishing event into this JVM " + pubSubEvent.generateEventDescription());
                     // In this case, we set the source as being the cluster to prevent republishing back into the
                     // cluster.
                     pubSubEvent.markSourceAsCluster();
-                    eventBus.post(pubSubEvent);
+                    lifecycle.getEventBus().post(pubSubEvent);
                 } else {
-                    logger.debug(
-                            () -> "Skipping publishing event into this JVM " + pubSubEvent.generateEventDescription()
-                                    + " as destination is not me " + DefaultConfigService.this.warFile.toString());
+                    logger.debug(() -> "Skipping publishing event into this JVM "
+                            + pubSubEvent.generateEventDescription() + " as destination is not me "
+                            + lifecycle.getWarFile().toString());
                 }
             } else {
                 logger.debug(() -> "Skipping publishing event with null destination");
@@ -873,14 +832,11 @@ public class DefaultConfigService implements ConfigService {
         });
 
         logger.info("Done registering for changes to typeinfos");
-
-        this.startupState = STARTUP_SEQUENCE.STARTUP_COMPLETE;
-        configlogger.info("Start complete for webapp " + this.warFile);
     }
 
     @Override
     public STARTUP_SEQUENCE getStartupState() {
-        return this.startupState;
+        return lifecycle.getStartupState();
     }
 
     @Subscribe
@@ -888,7 +844,8 @@ public class DefaultConfigService implements ConfigService {
         if (logger.isDebugEnabled()) logger.debug(() -> "Received pvTypeInfo change event for pv " + event.pvName());
         PVTypeInfo typeInfo = event.typeInfo();
         String pvName = typeInfo.getPvName();
-        if (typeInfo.getApplianceIdentity().equals(myApplianceInfo.getIdentity())) {
+        if (typeInfo.getApplianceIdentity()
+                .equals(lifecycle.getMyApplianceInfo().getIdentity())) {
             if (event.changeType() == ChangeType.TYPEINFO_DELETED) {
                 String[] parts = this.pvName2KeyConverter.breakIntoParts(pvName);
                 for (String part : parts) {
@@ -915,13 +872,14 @@ public class DefaultConfigService implements ConfigService {
             return;
         }
 
-        if (pubSubEvent.getDestination().startsWith(myIdentity)
-                && pubSubEvent.getDestination().endsWith(this.warFile.toString())) {
-            logger.debug(this.warFile + " - Skipping publishing event " + pubSubEvent.generateEventDescription()
-                    + " meant for myself " + this.warFile.toString());
+        if (pubSubEvent.getDestination().startsWith(getLocalIdentity())
+                && pubSubEvent.getDestination().endsWith(lifecycle.getWarFile().toString())) {
+            logger.debug(
+                    lifecycle.getWarFile() + " - Skipping publishing event " + pubSubEvent.generateEventDescription()
+                            + " meant for myself " + lifecycle.getWarFile().toString());
         } else {
-            pubSubEvent.setSource(myIdentity);
-            logger.debug(this.warFile + " - Publishing event from local event bus onto cluster "
+            pubSubEvent.setSource(getLocalIdentity());
+            logger.debug(lifecycle.getWarFile() + " - Publishing event from local event bus onto cluster "
                     + pubSubEvent.generateEventDescription());
             pubSub.publish(pubSubEvent);
         }
@@ -1002,7 +960,7 @@ public class DefaultConfigService implements ConfigService {
 
     @Override
     public boolean isStartupComplete() {
-        return startupState == STARTUP_SEQUENCE.STARTUP_COMPLETE;
+        return lifecycle.isStartupComplete();
     }
 
     @Override
@@ -1041,7 +999,7 @@ public class DefaultConfigService implements ConfigService {
 
     @Override
     public ApplianceInfo getMyApplianceInfo() {
-        return myApplianceInfo;
+        return lifecycle.getMyApplianceInfo();
     }
 
     @Override
@@ -1086,7 +1044,7 @@ public class DefaultConfigService implements ConfigService {
 
     @Override
     public Set<String> getPVsForThisAppliance() {
-        Set<String> ret = this.getPVsForAppliance(this.myApplianceInfo);
+        Set<String> ret = this.getPVsForAppliance(lifecycle.getMyApplianceInfo());
         return ret;
     }
 
@@ -1246,7 +1204,8 @@ public class DefaultConfigService implements ConfigService {
 
     @Override
     public ApplianceAggregateInfo getAggregatedApplianceInfo(ApplianceInfo applianceInfo) throws IOException {
-        if (applianceInfo.getIdentity().equals(myApplianceInfo.getIdentity()) && this.warFile == WAR_FILE.MGMT) {
+        if (applianceInfo.getIdentity().equals(lifecycle.getMyApplianceInfo().getIdentity())
+                && lifecycle.getWarFile() == WAR_FILE.MGMT) {
             logger.debug(() -> "Returning local copy of appliance info for " + applianceInfo.getIdentity());
             return applianceAggregateInfo;
         } else {
@@ -1507,51 +1466,17 @@ public class DefaultConfigService implements ConfigService {
 
     @Override
     public boolean isShuttingDown() {
-        return startupExecutor.isShutdown();
+        return lifecycle.isShuttingDown();
     }
 
     @Override
     public void addShutdownHook(Runnable runnable) {
-        shutdownHooks.add(runnable);
-    }
-
-    /**
-     * Shut down an executor and wait briefly for it to terminate, falling back to
-     * {@link ExecutorService#shutdownNow()}, so its threads do not leak.
-     */
-    private static void shutdownAndAwait(ExecutorService executor, String name) {
-        if (executor == null) {
-            return;
-        }
-        executor.shutdown();
-        try {
-            if (!executor.awaitTermination(10, TimeUnit.SECONDS)) {
-                logger.warn("Executor {} did not terminate within 10s; forcing shutdown", name);
-                executor.shutdownNow();
-            }
-        } catch (InterruptedException e) {
-            executor.shutdownNow();
-            Thread.currentThread().interrupt();
-        }
-    }
-
-    private void runShutDownHooksAndCleanup() {
-        LinkedList<Runnable> shutDnHooks = new LinkedList<Runnable>(this.shutdownHooks);
-        Collections.reverse(shutDnHooks);
-        logger.debug(() -> "Running shutdown hooks in webapp " + this.warFile);
-        for (Runnable shutdownHook : shutDnHooks) {
-            try {
-                shutdownHook.run();
-            } catch (Throwable t) {
-                logger.warn("Exception shutting down service using shutdown hook " + shutdownHook.toString(), t);
-            }
-        }
-        logger.debug(() -> "Done running shutdown hooks in webapp " + this.warFile);
+        lifecycle.addShutdownHook(runnable);
     }
 
     @Override
     public void shutdownNow() {
-        this.runShutDownHooksAndCleanup();
+        lifecycle.shutdownNow();
     }
 
     @Override
@@ -1872,7 +1797,7 @@ public class DefaultConfigService implements ConfigService {
 
     @Override
     public WAR_FILE getWarFile() {
-        return warFile;
+        return lifecycle.getWarFile();
     }
 
     /**
@@ -1887,7 +1812,7 @@ public class DefaultConfigService implements ConfigService {
 
     @Override
     public EventBus getEventBus() {
-        return eventBus;
+        return lifecycle.getEventBus();
     }
 
     @Override
@@ -1903,14 +1828,14 @@ public class DefaultConfigService implements ConfigService {
         try {
             configlogger.info("Loading PVTypeInfo from persistence");
             List<String> upgradedPVs = new LinkedList<String>();
-            List<PVTypeInfo> pvTypeInfos = persistanceLayer.getAllTypeInfosForAppliance(myIdentity);
+            List<PVTypeInfo> pvTypeInfos = persistanceLayer.getAllTypeInfosForAppliance(getLocalIdentity());
             HashMap<String, PVTypeInfo> newTypeInfos = new HashMap<String, PVTypeInfo>();
             HashMap<String, ApplianceInfo> newPVMappings = new HashMap<String, ApplianceInfo>();
             int objectCount = 0;
             int batch = 0;
             int clusterPVCount = 0;
             for (PVTypeInfo typeInfo : pvTypeInfos) {
-                if (typeInfo.getApplianceIdentity().equals(myIdentity)) {
+                if (typeInfo.getApplianceIdentity().equals(getLocalIdentity())) {
                     // Here's where we put schema update logic
                     upgradeTypeInfo(typeInfo, upgradedPVs);
 
@@ -1995,7 +1920,7 @@ public class DefaultConfigService implements ConfigService {
             for (String pvNameFromPersistence : pvNamesFromPersistence) {
                 String realName = persistanceLayer.getAliasNamesToRealName(pvNameFromPersistence);
                 PVTypeInfo typeInfo = this.typeInfos.get(realName);
-                if (typeInfo != null && typeInfo.getApplianceIdentity().equals(this.myIdentity)) {
+                if (typeInfo != null && typeInfo.getApplianceIdentity().equals(getLocalIdentity())) {
                     newAliases.put(pvNameFromPersistence, realName);
                     // Add the alias into the trie
                     String[] parts = this.pvName2KeyConverter.breakIntoParts(pvNameFromPersistence);
@@ -2089,7 +2014,7 @@ public class DefaultConfigService implements ConfigService {
 
     @Override
     public String getWebInfFolder() {
-        return servletContext.getRealPath("WEB-INF/");
+        return lifecycle.getWebInfFolder();
     }
 
     private void loadExternalServersFromPersistence() {
@@ -2105,7 +2030,7 @@ public class DefaultConfigService implements ConfigService {
                     this.getExternalArchiverDataServers().put(serverUrl, archivesCSV);
                     String[] archives = archivesCSV.split(",");
 
-                    this.startupExecutor.schedule(
+                    lifecycle.schedule(
                             () -> {
                                 try {
                                     for (String archive : archives) {
@@ -2157,7 +2082,7 @@ public class DefaultConfigService implements ConfigService {
     public Set<String> getPausedPVsInThisAppliance() {
         EntryObject e = Predicates.newPredicateBuilder().getEntryObject();
         Predicate<String, PVTypeInfo> predicate = Predicates.and(
-                Predicates.equal("applianceIdentity", this.myIdentity), Predicates.equal("paused", true));
+                Predicates.equal("applianceIdentity", getLocalIdentity()), Predicates.equal("paused", true));
         Set<String> queryResult = ((IMap<String, PVTypeInfo>) this.typeInfos).keySet(predicate);
         return queryResult;
     }
@@ -2234,7 +2159,7 @@ public class DefaultConfigService implements ConfigService {
 
     @Override
     public long getTimeOfAppserverStartup() {
-        return this.appserverStartEpochSeconds;
+        return lifecycle.getTimeOfAppserverStartup();
     }
 
     @Override

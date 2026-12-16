@@ -2,8 +2,8 @@ package org.epics.archiverappliance.common;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.epics.archiverappliance.config.ApplianceLifecycle.STARTUP_SEQUENCE;
 import org.epics.archiverappliance.config.ConfigService;
-import org.epics.archiverappliance.config.ConfigService.STARTUP_SEQUENCE;
 import org.epics.archiverappliance.mgmt.bpl.SyncStaticContentHeadersFooters;
 
 import java.io.BufferedInputStream;
@@ -115,7 +115,7 @@ public class StaticContentServlet extends HttpServlet {
             return;
         }
 
-        if (configService.getStartupState() != STARTUP_SEQUENCE.STARTUP_COMPLETE) {
+        if (configService.getApplianceLifecycle().getStartupState() != STARTUP_SEQUENCE.STARTUP_COMPLETE) {
             String msg = "Cannot process static content request for " + requestedFile
                     + " until the appliance has completely started up.";
             logger.error(msg);
@@ -463,7 +463,10 @@ public class StaticContentServlet extends HttpServlet {
                             "client_retrieval_url_base",
                             "<script>\n"
                                     + "window.global_options.retrieval_url_base = '"
-                                    + configService.getMyApplianceInfo().getDataRetrievalURL() + "';\n"
+                                    + configService
+                                            .getApplianceLifecycle()
+                                            .getMyApplianceInfo()
+                                            .getDataRetrievalURL() + "';\n"
                                     + "</script>");
                     ByteArrayInputStream replacedContent = SyncStaticContentHeadersFooters.templateReplaceChunksHTML(
                             is, templateReplacementsForViewer);

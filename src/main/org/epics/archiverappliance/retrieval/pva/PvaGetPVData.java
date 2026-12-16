@@ -13,8 +13,8 @@ import org.epics.archiverappliance.common.TimeSpan;
 import org.epics.archiverappliance.common.TimeUtils;
 import org.epics.archiverappliance.common.remotable.RemotableEventStreamDesc;
 import org.epics.archiverappliance.config.ApplianceInfo;
+import org.epics.archiverappliance.config.ApplianceLifecycle.STARTUP_SEQUENCE;
 import org.epics.archiverappliance.config.ConfigService;
-import org.epics.archiverappliance.config.ConfigService.STARTUP_SEQUENCE;
 import org.epics.archiverappliance.config.PVNames;
 import org.epics.archiverappliance.config.PVTypeInfo;
 import org.epics.archiverappliance.config.StoragePluginURLParser;
@@ -108,7 +108,7 @@ public class PvaGetPVData implements PvaAction {
         PoorMansProfiler pmansProfiler = new PoorMansProfiler();
         String pvName = reqParameters.get("pv");
 
-        if (configService.getStartupState() != STARTUP_SEQUENCE.STARTUP_COMPLETE) {
+        if (configService.getApplianceLifecycle().getStartupState() != STARTUP_SEQUENCE.STARTUP_COMPLETE) {
             String msg = "Cannot process data retrieval requests for PV " + pvName
                     + " until the appliance has completely started up.";
             logger.error(msg);
@@ -242,8 +242,10 @@ public class PvaGetPVData implements PvaAction {
                 if (templateTypeInfo != null) {
                     typeInfo = new PVTypeInfo(pvName, templateTypeInfo);
                     typeInfo.setPaused(true);
-                    typeInfo.setApplianceIdentity(
-                            configService.getMyApplianceInfo().getIdentity());
+                    typeInfo.setApplianceIdentity(configService
+                            .getApplianceLifecycle()
+                            .getMyApplianceInfo()
+                            .getIdentity());
                     // Somehow tell the code downstream that this is a fake typeInfo.
                     typeInfo.setSamplingMethod(SamplingMethod.DONT_ARCHIVE);
                     logger.debug("Using a template PV for " + pvName + " Need to determine the actual DBR type.");
@@ -472,7 +474,7 @@ public class PvaGetPVData implements PvaAction {
         List<String> pvNames = Arrays.asList(reqParameters.get("pv").split(";"));
 
         // Ensuring that the AA has finished starting up before requests are accepted.
-        if (configService.getStartupState() != STARTUP_SEQUENCE.STARTUP_COMPLETE) {
+        if (configService.getApplianceLifecycle().getStartupState() != STARTUP_SEQUENCE.STARTUP_COMPLETE) {
             String msg = "Cannot process data retrieval requests for specified PVs (" + StringUtils.join(pvNames, ", ")
                     + ") until the appliance has completely started up.";
             logger.error(msg);
@@ -643,8 +645,10 @@ public class PvaGetPVData implements PvaAction {
                         typeInfos.get(i).setPaused(true);
                         typeInfos
                                 .get(i)
-                                .setApplianceIdentity(
-                                        configService.getMyApplianceInfo().getIdentity());
+                                .setApplianceIdentity(configService
+                                        .getApplianceLifecycle()
+                                        .getMyApplianceInfo()
+                                        .getIdentity());
                         // Somehow tell the code downstream that this is a fake typeInfos.
                         typeInfos.get(i).setSamplingMethod(SamplingMethod.DONT_ARCHIVE);
                         logger.debug("Using a template PV for " + pvNames.get(i)
@@ -708,7 +712,9 @@ public class PvaGetPVData implements PvaAction {
         Map<String, ArrayList<PVInfoForClusterRetrieval>> applianceToPVs =
                 new HashMap<String, ArrayList<PVInfoForClusterRetrieval>>();
         for (int i = 0; i < pvNames.size(); i++) {
-            if (!applianceForPVs.get(i).equals(configService.getMyApplianceInfo())) {
+            if (!applianceForPVs
+                    .get(i)
+                    .equals(configService.getApplianceLifecycle().getMyApplianceInfo())) {
 
                 ArrayList<PVInfoForClusterRetrieval> appliancePVs =
                         applianceToPVs.get(applianceForPVs.get(i).getMgmtURL());

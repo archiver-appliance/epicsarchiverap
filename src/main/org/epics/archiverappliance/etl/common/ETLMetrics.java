@@ -2,6 +2,7 @@ package org.epics.archiverappliance.etl.common;
 
 import org.epics.archiverappliance.common.TimeUtils;
 import org.epics.archiverappliance.common.reports.Details;
+import org.epics.archiverappliance.config.ApplianceLifecycle.WAR_FILE;
 import org.epics.archiverappliance.config.ConfigService;
 
 import java.text.DecimalFormat;
@@ -11,13 +12,14 @@ import java.util.LinkedList;
 import java.util.Map;
 
 public class ETLMetrics implements Details {
-    private final LinkedHashMap<String, ETLMetricsIntoStore> etlMetricsIntoStores = new LinkedHashMap<String, ETLMetricsIntoStore>();
+    private final LinkedHashMap<String, ETLMetricsIntoStore> etlMetricsIntoStores =
+            new LinkedHashMap<String, ETLMetricsIntoStore>();
 
     public void createMetricIfNoExists(String destName) {
-        synchronized(etlMetricsIntoStores) {
-            if(!etlMetricsIntoStores.containsKey(destName)) {
+        synchronized (etlMetricsIntoStores) {
+            if (!etlMetricsIntoStores.containsKey(destName)) {
                 etlMetricsIntoStores.put(destName, new ETLMetricsIntoStore(destName));
-            }            
+            }
         }
     }
 
@@ -91,7 +93,8 @@ public class ETLMetrics implements Details {
                                     etlMetricsIntoStore.getTimeinMillSecond4prepareForNewPartition())));
                     details.add(metricDetail(
                             "Avg time spent by appendToETLAppendData() (s/run)",
-                            runsFormatter.getFormatted(etlMetricsIntoStore.getTimeinMillSecond4appendToETLAppendData())));
+                            runsFormatter.getFormatted(
+                                    etlMetricsIntoStore.getTimeinMillSecond4appendToETLAppendData())));
                     details.add(metricDetail(
                             "Avg time spent by commitETLAppendData() (s/run)",
                             runsFormatter.getFormatted(etlMetricsIntoStore.getTimeinMillSecond4commitETLAppendData())));
@@ -136,7 +139,7 @@ public class ETLMetrics implements Details {
     }
 
     @Override
-    public ConfigService.WAR_FILE source() {
-        return ConfigService.WAR_FILE.ETL;
+    public WAR_FILE source() {
+        return WAR_FILE.ETL;
     }
 }

@@ -7,7 +7,6 @@
  *******************************************************************************/
 package org.epics.archiverappliance.config;
 
-import com.google.common.eventbus.EventBus;
 import com.hazelcast.projection.Projection;
 import com.hazelcast.query.Predicate;
 import org.epics.archiverappliance.config.exception.AlreadyRegisteredException;
@@ -38,7 +37,12 @@ import jakarta.servlet.ServletContext;
  * Guice is a good option for this but it takes over the dispatch logic from tomcat and we'll need to investigate if that has any impact.
  * @author mshankar
  */
-public interface ConfigService {
+public interface ConfigService extends ApplianceLifecycle {
+    /** The lifecycle component. The facade continues to expose its methods during migration. */
+    default ApplianceLifecycle getApplianceLifecycle() {
+        return this;
+    }
+
     /**
      * This is the environment variable that points to the file containing the various appliances in this cluster.
      * This list of appliances is expected to be the same for all appliances in the cluster; so it is perfectly legal to place it in NFS somewhere and point to the same file/location from all appliances in the cluster.
@@ -64,19 +68,6 @@ public interface ConfigService {
      * The default build script places the site-specific <code>appliances.xml</code> into WEB-INF/classes/appliances.xml.
      */
     public static final String ARCHAPPL_APPLIANCES = "ARCHAPPL_APPLIANCES";
-
-    /**
-     * This is an optional environment variable that determines this appliance's identity.
-     * If this is not set, the archiver appliance uses <code>InetAddress.getLocalHost().getCanonicalHostName()</code> to determine the FQDN of this machine.
-     * This is then used as the appliance identity to lookup the appliance info in <code>ARCHAPPL_APPLIANCES</code>.
-     * To use this environment variable, for example, in Linux, set the appliance's identity using <code>export ARCHAPPL_MYIDENTITY="archiver"</code>.
-     * Each appliance (which includes the mgmt, engine, etl and retrieval WAR's) must have a unique identity.
-     *
-     * To accommodate the multi-instance unit tests, if this environment variable is not set, we check for the existence of the java system property <code>ARCHAPPL_MYIDENTITY</code>.
-     * Typically, the multi-instance unit tests (which are incapable of altering the environment) use the java system property method.
-     * In environments that run the unit tests, leave the environment variable ARCHAPPL_MYIDENTITY unset so that the various multi-instance unit tests have the ability to control the appliance identity.
-     */
-    public static final String ARCHAPPL_MYIDENTITY = "ARCHAPPL_MYIDENTITY";
 
     /**
      * This is the environment variable that identifies the site (LCLS, LCLSII, slacdev, NSLSII etc) to be used when generating the war files.
@@ -118,55 +109,7 @@ public interface ConfigService {
      */
     public void initialize(ServletContext sce) throws ConfigException;
 
-    /**
-     * We expect to live within a servlet container.
-     * This call returns the full path to the WEB-INF folder of the webapp as it is deployed in the container.
-     * Is typically a call to the <code>servletContext.getRealPath("WEB-INF/")</code>
-     * @return String WebInfFolder &emsp;
-     */
-    public String getWebInfFolder();
-
-    /**
-     * This method is called after the mgmt WAR file has started up and set up the cluster and recovered data from persistence.
-     * Each appliance's mgmt war is responsible for calling this method on the other components (engine, etl and retrieval) using BPL.
-     * Until this method is called on all the web apps, the cluster is not considered to have started up.
-     * @throws ConfigException  &emsp;
-     */
-    public void postStartup() throws ConfigException;
-
-    public enum STARTUP_SEQUENCE {
-        ZEROTH_STATE,
-        READY_TO_JOIN_APPLIANCE,
-        POST_STARTUP_RUNNING,
-        STARTUP_COMPLETE
-    }
-
-    /**
-     * Used for inter-appliance startup checks.
-     * @return STARTUP_SEQUENCE  &emsp;
-     */
-    public STARTUP_SEQUENCE getStartupState();
-
-    public enum WAR_FILE {
-        MGMT,
-        RETRIEVAL,
-        ETL,
-        ENGINE
-    }
-
     public static record CachedPVCounts(int totalPVCount, int pausedPVCount) implements Serializable {}
-
-    /**
-     * Have we completed all the startup steps?
-     * @return boolean True or False
-     */
-    public boolean isStartupComplete();
-
-    /**
-     * Get an approximate time in epoch seconds when the appserver started up.
-     * @return The time this app server started up.
-     */
-    public long getTimeOfAppserverStartup();
 
     /**
      * The name/path of the archappl.properties file.
@@ -192,12 +135,6 @@ public interface ConfigService {
      * @return ApplianceInfo &emsp;
      */
     public Iterable<ApplianceInfo> getAppliancesInCluster();
-
-    /**
-     * Get the appliance information for this appliance.
-     * @return ApplianceInfo  &emsp;
-     */
-    public ApplianceInfo getMyApplianceInfo();
 
     /**
      * Given an identity of an appliance, return the appliance info for that appliance
@@ -525,12 +462,6 @@ public interface ConfigService {
     public TypeSystem getArchiverTypeSystem();
 
     /**
-     * Which component is this configservice instance.
-     * @return WAR_FILE  &emsp;
-     */
-    public WAR_FILE getWarFile();
-
-    /**
      * Returns the runtime state for the retrieval app
      * @return RetrievalState &emsp;
      */
@@ -554,29 +485,6 @@ public interface ConfigService {
      * @return  MgmtRuntimeStat &emsp;
      */
     public MgmtRuntimeState getMgmtRuntimeState();
-
-    /**
-     * Is this appliance component shutting down?
-     * @return boolean True or False
-     */
-    public boolean isShuttingDown();
-
-    /**
-     * Add an appserver agnostic shutdown hook; for example, to close the CA channels on shutdown
-     * @param runnable Runnable
-     */
-    public void addShutdownHook(Runnable runnable);
-
-    /**
-     * Call the registered shutdown hooks and shut the archive appliance down.
-     */
-    public void shutdownNow();
-
-    /**
-     * Get the event bus used for events within this appliance.
-     * @return  EventBus &emsp;
-     */
-    public EventBus getEventBus();
 
     /**
      * This product has the ability to proxy data from other archiver data servers.

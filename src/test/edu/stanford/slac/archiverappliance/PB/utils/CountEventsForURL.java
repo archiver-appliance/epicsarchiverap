@@ -65,6 +65,6 @@ public class CountEventsForURL {
             System.out.println("Found a total of " + totalEvents + " in " + (e - s) + "(ms)");
         }
 
-        configService.shutdownNow();
+        configService.getApplianceLifecycle().shutdownNow();
     }
 }

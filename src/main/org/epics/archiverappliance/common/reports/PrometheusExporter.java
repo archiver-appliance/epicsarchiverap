@@ -33,7 +33,8 @@ public abstract class PrometheusExporter implements BPLAction {
     @Override
     public final void execute(HttpServletRequest req, HttpServletResponse resp, ConfigService configService)
             throws IOException {
-        String appliance = configService.getMyApplianceInfo().getIdentity();
+        String appliance =
+                configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity();
         PrometheusMetricsWriter writer = new PrometheusMetricsWriter(Map.of("appliance", appliance));
 
         collect(writer, configService);

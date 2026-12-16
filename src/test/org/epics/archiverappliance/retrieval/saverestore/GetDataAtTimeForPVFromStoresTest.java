@@ -182,54 +182,57 @@ public class GetDataAtTimeForPVFromStoresTest {
             PVTypeInfo typeInfo = new PVTypeInfo(pvName, ArchDBRTypes.DBR_SCALAR_DOUBLE, true, 1);
             String[] dataStores = new String[] {storageStrings.get(plainStorageType)};
             typeInfo.setDataStores(dataStores);
-            typeInfo.setApplianceIdentity(configService.getMyApplianceInfo().getIdentity());
+            typeInfo.setApplianceIdentity(
+                    configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity());
             configService.updateTypeInfoForPV(pvName, typeInfo);
-            configService.registerPVToAppliance(pvName, configService.getMyApplianceInfo());
+            configService.registerPVToAppliance(
+                    pvName, configService.getApplianceLifecycle().getMyApplianceInfo());
         } catch (AlreadyRegisteredException ex) {
             throw new IOException(ex);
         }
     }
 
     public static Stream<Arguments> provideTimesAndFields() {
-        return Arrays.stream(PlainStorageType.values()).flatMap(storageType -> Arrays.stream(pvs)
-                .flatMap(pv -> Stream.of(
-                        Arguments.of(
-                                pv,
-                                now,
-                                Map.of(
-                                        "HIHI", "HIHI_@_3",
-                                        "LOLO", "LOLO_@_6",
-                                        "HIGH", "HIGH_@_12",
-                                        "LOW", "LOW_@_12"),
-                                storageType),
-                        Arguments.of(
-                                pv,
-                                now.minus(4, ChronoUnit.HOURS),
-                                Map.of(
-                                        "HIHI", "HIHI_@_6",
-                                        "LOLO", "LOLO_@_6",
-                                        "HIGH", "HIGH_@_12",
-                                        "LOW", "LOW_@_12"),
-                                storageType),
-                        Arguments.of(
-                                pv,
-                                now.minus(7, ChronoUnit.HOURS),
-                                Map.of(
-                                        "HIHI", "HIHI_@_9",
-                                        "LOLO", "LOLO_@_12",
-                                        "HIGH", "HIGH_@_12",
-                                        "LOW", "LOW_@_12"),
-                                storageType),
-                        Arguments.of(
-                                pv,
-                                now.minus(10, ChronoUnit.HOURS),
-                                Map.of(
-                                        "HIHI", "HIHI_@_12",
-                                        "LOLO", "LOLO_@_12",
-                                        "HIGH", "HIGH_@_12",
-                                        "LOW", "LOW_@_12"),
-                                storageType),
-                        Arguments.of(pv, now.minus(16, ChronoUnit.HOURS), null, storageType))));
+        return Arrays.stream(PlainStorageType.values())
+                .flatMap(storageType -> Arrays.stream(pvs)
+                        .flatMap(pv -> Stream.of(
+                                Arguments.of(
+                                        pv,
+                                        now,
+                                        Map.of(
+                                                "HIHI", "HIHI_@_3",
+                                                "LOLO", "LOLO_@_6",
+                                                "HIGH", "HIGH_@_12",
+                                                "LOW", "LOW_@_12"),
+                                        storageType),
+                                Arguments.of(
+                                        pv,
+                                        now.minus(4, ChronoUnit.HOURS),
+                                        Map.of(
+                                                "HIHI", "HIHI_@_6",
+                                                "LOLO", "LOLO_@_6",
+                                                "HIGH", "HIGH_@_12",
+                                                "LOW", "LOW_@_12"),
+                                        storageType),
+                                Arguments.of(
+                                        pv,
+                                        now.minus(7, ChronoUnit.HOURS),
+                                        Map.of(
+                                                "HIHI", "HIHI_@_9",
+                                                "LOLO", "LOLO_@_12",
+                                                "HIGH", "HIGH_@_12",
+                                                "LOW", "LOW_@_12"),
+                                        storageType),
+                                Arguments.of(
+                                        pv,
+                                        now.minus(10, ChronoUnit.HOURS),
+                                        Map.of(
+                                                "HIHI", "HIHI_@_12",
+                                                "LOLO", "LOLO_@_12",
+                                                "HIGH", "HIGH_@_12",
+                                                "LOW", "LOW_@_12"),
+                                        storageType),
+                                Arguments.of(pv, now.minus(16, ChronoUnit.HOURS), null, storageType))));
     }
 
     @ParameterizedTest

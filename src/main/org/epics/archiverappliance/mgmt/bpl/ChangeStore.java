@@ -67,7 +67,11 @@ public class ChangeStore implements BPLAction {
             return;
         }
 
-        if (!info.getIdentity().equals(configService.getMyApplianceInfo().getIdentity())) {
+        if (!info.getIdentity()
+                .equals(configService
+                        .getApplianceLifecycle()
+                        .getMyApplianceInfo()
+                        .getIdentity())) {
             // We should proxy this call to the actual appliance hosting the PV.
             String redirectURL =
                     info.getMgmtURL() + "/changeStore?pv=" + URLEncoder.encode(pvName, StandardCharsets.UTF_8)

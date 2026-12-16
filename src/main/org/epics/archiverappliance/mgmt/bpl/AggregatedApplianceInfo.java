@@ -25,10 +25,10 @@ public class AggregatedApplianceInfo implements BPLAction {
     public void execute(HttpServletRequest req, HttpServletResponse resp, ConfigService configService)
             throws IOException {
         logger.debug("Getting the aggregated appliance information for the appliance"
-                + configService.getMyApplianceInfo().getIdentity());
+                + configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity());
 
-        ApplianceAggregateInfo aggregateInfo =
-                configService.getAggregatedApplianceInfo(configService.getMyApplianceInfo());
+        ApplianceAggregateInfo aggregateInfo = configService.getAggregatedApplianceInfo(
+                configService.getApplianceLifecycle().getMyApplianceInfo());
         resp.setContentType(MimeTypeConstants.APPLICATION_JSON);
         try (PrintWriter out = resp.getWriter()) {
             JSONEncoder<ApplianceAggregateInfo> jsonEncoder = JSONEncoder.getEncoder(ApplianceAggregateInfo.class);
@@ -36,7 +36,10 @@ public class AggregatedApplianceInfo implements BPLAction {
         } catch (Exception ex) {
             logger.error(
                     "ExceptionGetting the aggregated appliance information for the appliance"
-                            + configService.getMyApplianceInfo().getIdentity(),
+                            + configService
+                                    .getApplianceLifecycle()
+                                    .getMyApplianceInfo()
+                                    .getIdentity(),
                     ex);
             resp.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
         }

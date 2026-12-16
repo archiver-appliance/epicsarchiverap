@@ -43,7 +43,8 @@ public class SilentPVReport implements BPLAction {
         resp.setContentType(MimeTypeConstants.APPLICATION_JSON);
         List<SilentPV> silentPVs = getSilentPVs(configService, limit);
         LinkedList<HashMap<String, String>> result = new LinkedList<HashMap<String, String>>();
-        String identity = configService.getMyApplianceInfo().getIdentity();
+        String identity =
+                configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity();
         try (PrintWriter out = resp.getWriter()) {
             for (SilentPV silentPV : silentPVs) {
                 HashMap<String, String> pvStatus = new HashMap<String, String>();

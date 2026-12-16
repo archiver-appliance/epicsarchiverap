@@ -18,6 +18,12 @@
  */
 package org.epics.archiverappliance.engine.V4;
 
+import static org.epics.archiverappliance.engine.V4.PVAccessUtil.bytesToString;
+import static org.epics.archiverappliance.engine.V4.PVAccessUtil.convertBytesToPVAStructure;
+import static org.epics.archiverappliance.engine.V4.PVAccessUtil.getReceivedValues;
+import static org.epics.archiverappliance.engine.V4.PVAccessUtil.startArchivingPV;
+import static org.epics.archiverappliance.engine.V4.PVAccessUtil.updateStructure;
+
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.epics.archiverappliance.config.ArchDBRTypes;
@@ -45,12 +51,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-import static org.epics.archiverappliance.engine.V4.PVAccessUtil.bytesToString;
-import static org.epics.archiverappliance.engine.V4.PVAccessUtil.convertBytesToPVAStructure;
-import static org.epics.archiverappliance.engine.V4.PVAccessUtil.getReceivedValues;
-import static org.epics.archiverappliance.engine.V4.PVAccessUtil.startArchivingPV;
-import static org.epics.archiverappliance.engine.V4.PVAccessUtil.updateStructure;
-
 /**
  * Checks the storage of a generic PVAAccess structure format
  * and that it can be reliably decoded.
@@ -70,7 +70,7 @@ public class GenericStructureTest {
 
     @AfterEach
     public void tearDown() {
-        configService.shutdownNow();
+        configService.getApplianceLifecycle().shutdownNow();
         pvaServer.close();
     }
 

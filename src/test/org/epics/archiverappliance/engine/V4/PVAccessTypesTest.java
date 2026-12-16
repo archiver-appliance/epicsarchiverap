@@ -271,7 +271,7 @@ public class PVAccessTypesTest {
     @AfterAll
     static void tearDown() {
         // Teardown
-        configService.shutdownNow();
+        configService.getApplianceLifecycle().shutdownNow();
         server.close();
     }
 }

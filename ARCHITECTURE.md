@@ -125,3 +125,11 @@ instance is dependency injected into the classes that need it. If all
 else fails, you can create your implementation of the ConfigService and
 register it in the servlet context
 [listener](https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/config/ArchServletContextListener.html).
+
+The local appliance's identity, startup state, shutdown hooks, and event bus
+belong to `ApplianceLifecycle`. `DefaultConfigService` supplies the cluster and
+runtime initialization work that the lifecycle runs during `postStartup`;
+cluster membership and runtime state remain outside the lifecycle component.
+New lifecycle-only code should take an `ApplianceLifecycle`. Callers that still
+receive the compatibility facade can obtain the component through
+`ConfigService.getApplianceLifecycle()`.

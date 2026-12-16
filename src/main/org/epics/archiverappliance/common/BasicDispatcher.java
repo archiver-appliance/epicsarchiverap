@@ -9,8 +9,9 @@ package org.epics.archiverappliance.common;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.epics.archiverappliance.config.ApplianceLifecycle;
+import org.epics.archiverappliance.config.ApplianceLifecycle.WAR_FILE;
 import org.epics.archiverappliance.config.ConfigService;
-import org.epics.archiverappliance.config.ConfigService.WAR_FILE;
 import org.epics.archiverappliance.config.exception.ConfigException;
 import org.epics.archiverappliance.utils.ui.GetUrlContent;
 import org.epics.archiverappliance.utils.ui.MimeTypeConstants;
@@ -48,8 +49,8 @@ public class BasicDispatcher {
         logger.info("Servicing " + requestPath);
         switch (requestPath) {
             case "/ping" -> ping(resp, "pong");
-            case "/postStartup" -> postStartup(resp, configService);
-            case "/startupState" -> startupState(resp, configService);
+            case "/postStartup" -> postStartup(resp, configService.getApplianceLifecycle());
+            case "/startupState" -> startupState(resp, configService.getApplianceLifecycle());
             default -> handleBPLAction(req, resp, configService, actions, requestPath);
         }
     }
@@ -61,13 +62,14 @@ public class BasicDispatcher {
             Map<String, Class<? extends BPLAction>> actions,
             String requestPath)
             throws IOException {
-        if (!configService.isStartupComplete()) {
+        ApplianceLifecycle lifecycle = configService.getApplianceLifecycle();
+        if (!lifecycle.isStartupComplete()) {
             logger.warn("We do not let the other actions complete until the config service startup is complete...");
             resp.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             return;
         }
 
-        if (configService.getWarFile() == WAR_FILE.MGMT
+        if (lifecycle.getWarFile() == WAR_FILE.MGMT
                 && !configService.getMgmtRuntimeState().haveChildComponentsStartedUp()) {
             String header = req.getHeader(GetUrlContent.ARCHAPPL_COMPONENT);
             if (header == null || !header.equals("true")) {
@@ -95,21 +97,21 @@ public class BasicDispatcher {
         }
     }
 
-    private static void startupState(HttpServletResponse resp, ConfigService configService) throws IOException {
+    private static void startupState(HttpServletResponse resp, ApplianceLifecycle lifecycle) throws IOException {
         resp.setContentType(MimeTypeConstants.APPLICATION_JSON);
         try (PrintWriter out = resp.getWriter()) {
             HashMap<String, String> ret = new HashMap<String, String>();
-            ret.put("status", configService.getStartupState().toString());
+            ret.put("status", lifecycle.getStartupState().toString());
             out.println(JSONObject.toJSONString(ret));
         }
     }
 
-    private static void postStartup(HttpServletResponse resp, ConfigService configService) throws IOException {
-        if (configService.isStartupComplete()) {
+    private static void postStartup(HttpServletResponse resp, ApplianceLifecycle lifecycle) throws IOException {
+        if (lifecycle.isStartupComplete()) {
             logger.warn("poststartup being called after startup complete");
         } else {
             try {
-                configService.postStartup();
+                lifecycle.postStartup();
             } catch (ConfigException ex) {
                 logger.fatal("Exception running postStartup", ex);
                 throw new IOException(ex);

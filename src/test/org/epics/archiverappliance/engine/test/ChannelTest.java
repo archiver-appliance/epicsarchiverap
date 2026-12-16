@@ -56,7 +56,7 @@ public class ChannelTest {
     @AfterAll
     public static void tearDown() throws Exception {
 
-        testConfigService.shutdownNow();
+        testConfigService.getApplianceLifecycle().shutdownNow();
         ioc.stopSIOC();
     }
 
@@ -158,8 +158,9 @@ public class ChannelTest {
                     null,
                     false,
                     false);
-            Awaitility.await().atMost(15, TimeUnit.SECONDS).until(() -> !writer.getCollectedSamples()
-                    .isEmpty());
+            Awaitility.await()
+                    .atMost(15, TimeUnit.SECONDS)
+                    .until(() -> !writer.getCollectedSamples().isEmpty());
             ArchiveChannel archiveChannel =
                     testConfigService.getEngineContext().getChannelList().get(pvName);
             Assertions.assertNotNull(archiveChannel, "the channel for " + pvName + " should be created but it is not");
@@ -326,12 +327,14 @@ public class ChannelTest {
                     null,
                     false,
                     false);
-            Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> !testConfigService
-                    .getEngineContext()
-                    .getChannelList()
-                    .get(pvName)
-                    .getPVData()
-                    .isEmpty());
+            Awaitility.await()
+                    .atMost(10, TimeUnit.SECONDS)
+                    .until(() -> !testConfigService
+                            .getEngineContext()
+                            .getChannelList()
+                            .get(pvName)
+                            .getPVData()
+                            .isEmpty());
             ArrayListEventStream samples = testConfigService
                     .getEngineContext()
                     .getChannelList()

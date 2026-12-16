@@ -95,7 +95,7 @@ public class CompareWithChannelArchiver implements BPLAction {
         LinkedList<HashMap<String, String>> retVals = new LinkedList<HashMap<String, String>>();
 
         RawDataRetrievalAsEventStream archClient = new RawDataRetrievalAsEventStream(
-                configService.getMyApplianceInfo().getRetrievalURL() + "/data/getData.raw");
+                configService.getApplianceLifecycle().getMyApplianceInfo().getRetrievalURL() + "/data/getData.raw");
         ChannelArchiverReadOnlyPlugin caClient = new ChannelArchiverReadOnlyPlugin();
         caClient.initialize(
                 "rtree://localhost"

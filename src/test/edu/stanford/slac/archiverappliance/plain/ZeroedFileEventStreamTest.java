@@ -236,7 +236,8 @@ public class ZeroedFileEventStreamTest {
         typeInfo.setDataStores(dataStores);
         configService.updateTypeInfoForPV(pvName, typeInfo);
         try {
-            configService.registerPVToAppliance(pvName, configService.getMyApplianceInfo());
+            configService.registerPVToAppliance(
+                    pvName, configService.getApplianceLifecycle().getMyApplianceInfo());
         } catch (AlreadyRegisteredException e) {
             logger.error(e);
             Assertions.fail();
@@ -409,7 +410,8 @@ public class ZeroedFileEventStreamTest {
         typeInfo.setDataStores(dataStores);
         configService.updateTypeInfoForPV(pvName, typeInfo);
         try {
-            configService.registerPVToAppliance(pvName, configService.getMyApplianceInfo());
+            configService.registerPVToAppliance(
+                    pvName, configService.getApplianceLifecycle().getMyApplianceInfo());
         } catch (AlreadyRegisteredException e) {
             logger.error(e);
             Assertions.fail();

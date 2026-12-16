@@ -20,7 +20,7 @@ class EngineContextPVTypeInfoTest {
     @AfterEach
     void tearDown() {
         if (configService != null) {
-            configService.shutdownNow();
+            configService.getApplianceLifecycle().shutdownNow();
         }
     }
 

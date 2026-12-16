@@ -55,7 +55,7 @@ public class RemoveAliasAction implements BPLAction {
         }
 
         ApplianceInfo infoForPV = configService.getApplianceForPV(pvName);
-        if (infoForPV.equals(configService.getMyApplianceInfo())) {
+        if (infoForPV.equals(configService.getApplianceLifecycle().getMyApplianceInfo())) {
             configService.removeAlias(aliasName, pvName);
             HashMap<String, Object> infoValues = new HashMap<String, Object>();
             infoValues.put("status", "ok");

@@ -138,7 +138,8 @@ public class PutPVTypeInfo implements BPLAction {
         }
 
         // Route this to the mgmt server
-        if (!applianceIdentity.equals(configService.getMyApplianceInfo().getIdentity())) {
+        if (!applianceIdentity.equals(
+                configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity())) {
             String mgmtURL = configService.getAppliance(applianceIdentity).getMgmtURL();
             String updateTypeInfoURL = mgmtURL + "/putPVTypeInfo?pv="
                     + URLEncoder.encode(pvName, "UTF-8")

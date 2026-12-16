@@ -14,6 +14,8 @@ import org.apache.logging.log4j.Logger;
 import org.epics.archiverappliance.StoragePlugin;
 import org.epics.archiverappliance.common.TimeUtils;
 import org.epics.archiverappliance.config.ApplianceInfo;
+import org.epics.archiverappliance.config.ApplianceLifecycle;
+import org.epics.archiverappliance.config.ApplianceLifecycle.WAR_FILE;
 import org.epics.archiverappliance.config.ArchDBRTypes;
 import org.epics.archiverappliance.config.ConfigService;
 import org.epics.archiverappliance.config.ConfigService.CachedPVCounts;
@@ -96,6 +98,7 @@ public class EngineContext {
     private final ConcurrentHashMap<String, ControllingPV> controlingPVList =
             new ConcurrentHashMap<String, ControllingPV>();
 
+    private final ApplianceLifecycle lifecycle;
     private final ConfigService configService;
     private final String myIdentity;
 
@@ -219,8 +222,9 @@ public class EngineContext {
         channelList = new ConcurrentHashMap<String, ArchiveChannel>();
         logger.debug("Registering EngineContext for events");
         this.configService = configService;
-        this.myIdentity = configService.getMyApplianceInfo().getIdentity();
-        this.configService.getEventBus().register(this);
+        this.lifecycle = configService.getApplianceLifecycle();
+        this.myIdentity = lifecycle.getMyApplianceInfo().getIdentity();
+        lifecycle.getEventBus().register(this);
 
         String scanThreadCountName = "org.epics.archiverappliance.engine.epics.scanThreadCount";
         String scanThreadCountStr = configService.getInstallationProperties().getProperty(scanThreadCountName, "1");
@@ -231,7 +235,7 @@ public class EngineContext {
         // Start the scan thread
         scanScheduler = new ScheduledThreadPoolExecutor(scanThreadCount, r -> new Thread(r, "The SCAN scheduler."));
 
-        configService.addShutdownHook(() -> {
+        lifecycle.addShutdownHook(() -> {
             logger.info("the archive engine will shutdown");
             try {
 
@@ -332,7 +336,7 @@ public class EngineContext {
     private void startMiscTasksScheduler(final ConfigService configService) {
         miscTasksScheduler = new ScheduledThreadPoolExecutor(1, r -> new Thread(r, "Engine scheduler for misc tasks."));
 
-        configService.addShutdownHook(() -> {
+        lifecycle.addShutdownHook(() -> {
             logger.info("Shutting down the engine scheduler for misc tasks.");
             miscTasksScheduler.shutdown();
         });
@@ -455,7 +459,7 @@ public class EngineContext {
     public void computeMetaInfo(PubSubEvent pubSubEvent) {
         if (pubSubEvent.getDestination().equals("ALL")
                 || (pubSubEvent.getDestination().startsWith(myIdentity)
-                        && pubSubEvent.getDestination().endsWith(ConfigService.WAR_FILE.ENGINE.toString()))) {
+                        && pubSubEvent.getDestination().endsWith(WAR_FILE.ENGINE.toString()))) {
             switch (pubSubEvent.getType()) {
                 case "ComputeMetaInfo" -> {
                     String pvName = pubSubEvent.getPvName();
@@ -479,12 +483,10 @@ public class EngineContext {
                                 configService,
                                 extraFields,
                                 userSpec.isUsePVAccess(),
-                                new ArchivePVMetaCompletedListener(pvName, configService, myIdentity));
+                                new ArchivePVMetaCompletedListener(pvName, lifecycle, myIdentity));
                         PubSubEvent confirmationEvent = new PubSubEvent(
-                                "MetaInfoRequested",
-                                pubSubEvent.getSource() + "_" + ConfigService.WAR_FILE.MGMT,
-                                pvName);
-                        configService.getEventBus().post(confirmationEvent);
+                                "MetaInfoRequested", pubSubEvent.getSource() + "_" + WAR_FILE.MGMT, pvName);
+                        lifecycle.getEventBus().post(confirmationEvent);
                     } catch (Exception ex) {
                         logger.error("Exception requesting metainfo for pv " + pvName, ex);
                     }
@@ -494,10 +496,8 @@ public class EngineContext {
                     try {
                         this.startArchivingPV(pvName);
                         PubSubEvent confirmationEvent = new PubSubEvent(
-                                "StartedArchivingPV",
-                                pubSubEvent.getSource() + "_" + ConfigService.WAR_FILE.MGMT,
-                                pvName);
-                        configService.getEventBus().post(confirmationEvent);
+                                "StartedArchivingPV", pubSubEvent.getSource() + "_" + WAR_FILE.MGMT, pvName);
+                        lifecycle.getEventBus().post(confirmationEvent);
                     } catch (Exception ex) {
                         logger.error("Exception beginnning archiving pv " + pvName, ex);
                     }
@@ -509,8 +509,8 @@ public class EngineContext {
                         this.abortComputeMetaInfo(pvName);
                         // PubSubEvent confirmationEvent = new PubSubEvent("MetaInfoAborted", pubSubEvent.getSource() +
                         // "_"
-                        // + ConfigService.WAR_FILE.MGMT, pvName);
-                        // configService.getEventBus().post(confirmationEvent);
+                        // + WAR_FILE.MGMT, pvName);
+                        // lifecycle.getEventBus().post(confirmationEvent);
                     } catch (Exception ex) {
                         logger.error("Exception aborting metainfo for PV " + pvName, ex);
                     }
@@ -561,7 +561,7 @@ public class EngineContext {
                 typeInfo.getApplianceIdentity());
         boolean isPaused = typeInfo.isPaused();
         boolean isConfigIdentity = typeInfo.getApplianceIdentity()
-                .equals(configService.getMyApplianceInfo().getIdentity());
+                .equals(lifecycle.getMyApplianceInfo().getIdentity());
         if (isPaused || !isConfigIdentity) {
             handlePauseDeleteTypeInfoEvent(pvName, configService, event.changeType());
         } else if (isConfigIdentity) {
@@ -591,12 +591,12 @@ public class EngineContext {
 
     static class ArchivePVMetaCompletedListener implements MetaCompletedListener {
         String pvName;
-        ConfigService configService;
+        private final ApplianceLifecycle lifecycle;
         String myIdentity;
 
-        ArchivePVMetaCompletedListener(String pvName, ConfigService configService, String myIdentity) {
+        ArchivePVMetaCompletedListener(String pvName, ApplianceLifecycle lifecycle, String myIdentity) {
             this.pvName = pvName;
-            this.configService = configService;
+            this.lifecycle = lifecycle;
             this.myIdentity = myIdentity;
         }
 
@@ -605,11 +605,11 @@ public class EngineContext {
             try {
                 logger.debug("Completed computing archive info for pv " + pvName);
                 PubSubEvent confirmationEvent =
-                        new PubSubEvent("MetaInfoFinished", myIdentity + "_" + ConfigService.WAR_FILE.MGMT, pvName);
+                        new PubSubEvent("MetaInfoFinished", myIdentity + "_" + WAR_FILE.MGMT, pvName);
                 JSONEncoder<MetaInfo> encoder = JSONEncoder.getEncoder(MetaInfo.class);
                 JSONObject metaInfoObj = encoder.encode(metaInfo);
                 confirmationEvent.setEventData(JSONValue.toJSONString(metaInfoObj));
-                configService.getEventBus().post(confirmationEvent);
+                lifecycle.getEventBus().post(confirmationEvent);
             } catch (Exception ex) {
                 logger.error("Exception sending across metainfo for pv " + pvName, ex);
             }
@@ -675,7 +675,7 @@ public class EngineContext {
                 // We run thru all the channels
                 // - if a channel has not reconnected in disconnectCheckTimeoutInMinutes,
                 // we pause and resume the channel. (No longer done)
-                if (EngineContext.this.configService.isShuttingDown()) {
+                if (lifecycle.isShuttingDown()) {
                     logger.debug("Skipping checking for disconnected channels as the system is shutting down.");
                     return;
                 }
@@ -708,9 +708,7 @@ public class EngineContext {
                         boolean kickOffMetaChannels = true;
                         // Then we repeat the same check for the other appliances in this cluster
                         for (ApplianceInfo applianceInfo : configService.getAppliancesInCluster()) {
-                            if (applianceInfo
-                                    .getIdentity()
-                                    .equals(configService.getMyApplianceInfo().getIdentity())) {
+                            if (applianceInfo.getIdentity().equals(myIdentity)) {
                                 // We do not check for ourself...
                             } else {
                                 String connectedPVCountURL =
@@ -958,7 +956,12 @@ public class EngineContext {
     public int getPausedPVCount() {
         Map<String, CachedPVCounts> pvCountsByAppliance = configService.executeClusterWide(new PVCounts());
         return pvCountsByAppliance
-                .getOrDefault(configService.getMyApplianceInfo().getIdentity(), new CachedPVCounts(0, 0))
+                .getOrDefault(
+                        configService
+                                .getApplianceLifecycle()
+                                .getMyApplianceInfo()
+                                .getIdentity(),
+                        new CachedPVCounts(0, 0))
                 .pausedPVCount();
     }
 

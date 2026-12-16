@@ -132,7 +132,8 @@ public class ArchivePVAction implements BPLAction {
         if (applianceId != null) {
             logger.debug("Appliance specified " + applianceId);
             skipCapacityPlanning = true;
-            String myIdentity = configService.getMyApplianceInfo().getIdentity();
+            String myIdentity =
+                    configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity();
             if (!applianceId.equals(myIdentity)) {
                 ApplianceInfo applInfo = configService.getAppliance(applianceId);
                 StringWriter buf = new StringWriter();
@@ -405,7 +406,8 @@ public class ArchivePVAction implements BPLAction {
             JSONArray pvArchiveParams = (JSONArray) parser.parse(lineReader);
             logger.debug("PV count " + pvArchiveParams.size());
 
-            String myIdentity = configService.getMyApplianceInfo().getIdentity();
+            String myIdentity =
+                    configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity();
             if (!allRequestsCanBeSampledOnThisAppliance(pvArchiveParams, myIdentity)) {
                 logger.debug("Breaking down the requests into appliance calls.");
                 breakDownPVRequestsByAssignedAppliance(pvArchiveParams, myIdentity, configService, resp);

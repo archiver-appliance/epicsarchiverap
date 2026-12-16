@@ -4,6 +4,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.epics.archiverappliance.common.TimeUtils;
 import org.epics.archiverappliance.common.reports.Details;
+import org.epics.archiverappliance.config.ApplianceLifecycle.WAR_FILE;
 import org.epics.archiverappliance.config.ConfigService;
 
 import java.text.DecimalFormat;
@@ -21,8 +22,8 @@ public class ETLStageDetails implements Details {
     }
 
     @Override
-    public ConfigService.WAR_FILE source() {
-        return ConfigService.WAR_FILE.ETL;
+    public WAR_FILE source() {
+        return WAR_FILE.ETL;
     }
 
     @Override

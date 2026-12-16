@@ -56,7 +56,7 @@ public class NamedFlagETLTest {
     @AfterAll
     public static void tearDown() throws Exception {
         logger.info("Config service flags at end were " + configService.getNamedFlagNames());
-        configService.shutdownNow();
+        configService.getApplianceLifecycle().shutdownNow();
     }
 
     /**
@@ -248,7 +248,8 @@ public class NamedFlagETLTest {
         String[] dataStores = new String[] {etlSrc.getURLRepresentation(), etlDest.getURLRepresentation()};
         typeInfo.setDataStores(dataStores);
         configService.updateTypeInfoForPV(pvName, typeInfo);
-        configService.registerPVToAppliance(pvName, configService.getMyApplianceInfo());
+        configService.registerPVToAppliance(
+                pvName, configService.getApplianceLifecycle().getMyApplianceInfo());
         configService.getETLLookup().manualControlForUnitTests();
 
         Instant timeETLruns = TimeUtils.plusDays(TimeUtils.now(), 365 * 10);

@@ -29,7 +29,8 @@ public class PVsByStorageConsumed implements BPLAction {
         if (limitStr == null || limitStr.equals("")) limitStr = "100";
         int limit = Integer.parseInt(limitStr);
         resp.setContentType(MimeTypeConstants.APPLICATION_JSON);
-        String applianceIdentity = configService.getMyApplianceInfo().getIdentity();
+        String applianceIdentity =
+                configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity();
         List<StorageConsumedByPV> pvsByStorageConsumed = StorageWithLifetime.getPVSByStorageConsumed(configService);
         if (pvsByStorageConsumed.size() > limit) {
             pvsByStorageConsumed = pvsByStorageConsumed.subList(0, limit);

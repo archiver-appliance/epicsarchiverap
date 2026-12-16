@@ -13,6 +13,7 @@ import org.epics.archiverappliance.common.BPLAction;
 import org.epics.archiverappliance.common.TimeUtils;
 import org.epics.archiverappliance.common.reports.Details;
 import org.epics.archiverappliance.config.ApplianceInfo;
+import org.epics.archiverappliance.config.ApplianceLifecycle.WAR_FILE;
 import org.epics.archiverappliance.config.ChannelArchiverDataServerPVInfo;
 import org.epics.archiverappliance.config.ConfigService;
 import org.epics.archiverappliance.config.PVNames;
@@ -126,15 +127,14 @@ public class PVDetails implements BPLAction {
                 logger.warn("No PVTypeInfo for pv " + pvName);
             }
 
-            getStatusFromOtherWar(info.getEngineURL(), pvDetailsURLSnippet, ConfigService.WAR_FILE.ENGINE, result);
+            getStatusFromOtherWar(info.getEngineURL(), pvDetailsURLSnippet, WAR_FILE.ENGINE, result);
 
-            getStatusFromOtherWar(
-                    info.getRetrievalURL(), pvDetailsURLSnippet, ConfigService.WAR_FILE.RETRIEVAL, result);
+            getStatusFromOtherWar(info.getRetrievalURL(), pvDetailsURLSnippet, WAR_FILE.RETRIEVAL, result);
 
             if (typeInfo.isPaused()) {
                 logger.debug("Skipping getting pv details from ETL for paused PV " + pvName);
             } else {
-                getStatusFromOtherWar(info.getEtlURL(), pvDetailsURLSnippet, ConfigService.WAR_FILE.ETL, result);
+                getStatusFromOtherWar(info.getEtlURL(), pvDetailsURLSnippet, WAR_FILE.ETL, result);
             }
 
             out.println(JSONValue.toJSONString(result));
@@ -177,10 +177,7 @@ public class PVDetails implements BPLAction {
     }
 
     private static void getStatusFromOtherWar(
-            String info,
-            String pvDetailsURLSnippet,
-            ConfigService.WAR_FILE war,
-            LinkedList<Map<String, String>> result) {
+            String info, String pvDetailsURLSnippet, WAR_FILE war, LinkedList<Map<String, String>> result) {
         JSONArray pvDetails = GetUrlContent.getURLContentAsJSONArray(info + pvDetailsURLSnippet);
         if (pvDetails == null) {
             logger.warn("No status vars from " + war + " using URL " + info + pvDetailsURLSnippet);

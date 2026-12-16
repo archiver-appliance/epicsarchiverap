@@ -25,7 +25,8 @@ public class ExportConfigForThisInstance implements BPLAction {
     @Override
     public void execute(HttpServletRequest req, HttpServletResponse resp, ConfigService configService)
             throws IOException {
-        String identity = configService.getMyApplianceInfo().getIdentity();
+        String identity =
+                configService.getApplianceLifecycle().getMyApplianceInfo().getIdentity();
         logger.info("Exporting config for this instance" + identity);
 
         resp.setContentType(MimeTypeConstants.APPLICATION_JSON);
