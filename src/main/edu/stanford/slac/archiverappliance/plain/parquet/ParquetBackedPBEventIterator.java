@@ -68,26 +68,28 @@ public class ParquetBackedPBEventIterator implements EventStreamIterator {
     public boolean hasNext() {
         if (cachedEvent != null) {
             return true;
-        } else if (finished) {
-            return false;
-        } else if (cachedReaderFinished) {
-            if (cachedReaderIndex + 1 < readerBuilders.size()) {
-                cachedReaderIndex++;
+        }
+        while (!finished) {
+            if (cachedReaderFinished) {
+                if (cachedReaderIndex + 1 >= readerBuilders.size()) {
+                    close();
+                    return false;
+                }
                 try {
+                    cachedReader.close();
+                    cachedReaderIndex++;
                     cachedReader = readerBuilders.get(cachedReaderIndex).build();
                 } catch (IOException ioe) {
                     close();
                     throw new IllegalStateException(ioe.toString());
                 }
                 cachedReaderFinished = false;
-                return readerHasNext(cachedReader);
-            } else {
-                finished = true;
-                return false;
             }
-        } else {
-            return readerHasNext(cachedReader);
+            if (readerHasNext(cachedReader)) {
+                return true;
+            }
         }
+        return false;
     }
 
     private boolean readerHasNext(ParquetReader<Object> reader) {

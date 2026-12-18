@@ -32,6 +32,7 @@ import org.epics.archiverappliance.data.FieldValues;
 import org.epics.archiverappliance.data.SampleValue;
 import org.epics.archiverappliance.data.ScalarValue;
 import org.epics.archiverappliance.data.VectorValue;
+import org.epics.archiverappliance.retrieval.MetaDataTime;
 import org.epics.archiverappliance.retrieval.PVWithData;
 import org.json.simple.JSONValue;
 import org.junit.jupiter.api.AfterAll;
@@ -39,6 +40,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.io.File;
@@ -258,6 +260,30 @@ public class GetDataAtTimeForPVFromStoresTest {
                 // Make sure every key in metas is expected.
                 Assertions.assertTrue(expectedFieldVals.containsKey(key), "Unexpected key " + key);
             }
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(PlainStorageType.class)
+    void testMetadataAtStartAndEndMergesPriorFieldUpdates(PlainStorageType plainStorageType) {
+        MetaDataTime metadataAtTime = MetaDataTime.fromRequestStrings("true", "true", "false");
+        for (String pvNameBase : pvs) {
+            String pvName = pvNameBase + "_" + plainStorageType.name();
+            Map<String, String> metadata = metadataAtTime.getMetadata(
+                    null, pvName, null, now.minus(7, ChronoUnit.HOURS), now.minus(4, ChronoUnit.HOURS), configService);
+
+            Assertions.assertEquals(
+                    Map.of(
+                            "start_HIHI", "HIHI_@_9",
+                            "start_LOLO", "LOLO_@_12",
+                            "start_HIGH", "HIGH_@_12",
+                            "start_LOW", "LOW_@_12",
+                            "end_HIHI", "HIHI_@_6",
+                            "end_LOLO", "LOLO_@_6",
+                            "end_HIGH", "HIGH_@_12",
+                            "end_LOW", "LOW_@_12"),
+                    metadata,
+                    "Unexpected metadata for " + pvName);
         }
     }
 }

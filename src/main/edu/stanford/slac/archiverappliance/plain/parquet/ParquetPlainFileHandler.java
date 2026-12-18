@@ -30,6 +30,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -125,7 +127,9 @@ public class ParquetPlainFileHandler implements PlainFileHandler {
             YearSecondTimestamp yst = TimeUtils.convertToYearSecondTimestamp(atTime);
             DBRTimeEvent timeEvent = parquetInfo.getLastEventBefore(yst);
             if (timeEvent != null) {
-                return fillInLatestMetadata(pvName, timeEvent, pathList, parquetInfo);
+                List<Path> metadataPaths = new ArrayList<>(pathList.subList(pathList.indexOf(path), pathList.size()));
+                Collections.reverse(metadataPaths);
+                return fillInLatestMetadata(pvName, timeEvent, metadataPaths);
             }
         }
         return null;
@@ -139,22 +143,15 @@ public class ParquetPlainFileHandler implements PlainFileHandler {
      * @param pvName      The name of the PV.
      * @param timeEvent   The base event to enrich.
      * @param pathList    The list of paths to search for metadata.
-     * @param parquetInfo The metadata for the Parquet file.
      * @return An event containing the original data plus any found metadata.
      * @throws IOException if an I/O error occurs.
      */
-    private Event fillInLatestMetadata(
-            String pvName, DBRTimeEvent timeEvent, List<Path> pathList, ParquetInfo parquetInfo) throws IOException {
+    private Event fillInLatestMetadata(String pvName, DBRTimeEvent timeEvent, List<Path> pathList) throws IOException {
         Instant maxMetaDataTimeAfter =
                 timeEvent.getEventTimeStamp().minus(ArchiveChannel.SAVE_META_DATA_PERIOD_SECS, ChronoUnit.SECONDS);
         DBRTimeEvent hashMapEvent = new HashMapEvent(timeEvent.getDBRType(), timeEvent);
         try (EventStream eventStream = new ParquetBackedPBEventFileStream(
-                pvName,
-                pathList,
-                timeEvent.getDBRType(),
-                maxMetaDataTimeAfter,
-                timeEvent.getEventTimeStamp(),
-                parquetInfo)) {
+                pvName, pathList, timeEvent.getDBRType(), maxMetaDataTimeAfter, timeEvent.getEventTimeStamp())) {
             for (Event event : eventStream) {
                 if (event instanceof FieldValues fv) {
                     var evFields = fv.getFields();

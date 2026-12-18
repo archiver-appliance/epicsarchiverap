@@ -322,9 +322,10 @@ public class ParquetInfo extends FileInfo {
                     maxBeforeSeconds = statistics.genericGetMax();
                 } else if (statistics.genericGetMax() >= before.getSecondsintoyear()) {
                     minOfSeconds = statistics.genericGetMin();
-                    if (minOfSeconds != before.getSecondsintoyear()) {
-                        return getLastEventPeriod(
-                                hadoopInputFile, minOfSeconds, before, this.archDBRTypes, this.dataYear);
+                    DBRTimeEvent event =
+                            getLastEventPeriod(hadoopInputFile, minOfSeconds, before, this.archDBRTypes, this.dataYear);
+                    if (event != null) {
+                        return event;
                     }
                     return getEventAtSeconds(
                             hadoopInputFile,
